@@ -1,0 +1,200 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using VetKlinik.Data;
+using VetKlinik.Models.Entities;
+using VetKlinik.Models.Enums;
+using VetKlinik.Services;
+
+namespace VetKlinik.Tests;
+
+// Her test, bellekte sıfırdan kurulan ayrı bir SQLite veritabanıyla çalışır
+public class RandevuServiceTestleri : IDisposable
+{
+    private const string SahipId = "sahip-1";
+    private const string DigerSahipId = "sahip-2";
+    private const string HekimKullaniciId = "hekim-1";
+
+    private readonly SqliteConnection _baglanti;
+    private readonly ApplicationDbContext _db;
+    private readonly RandevuService _servis;
+    private readonly DateTime _pazartesi;   // en az bir hafta sonraki pazartesi, 00:00
+
+    private int _muayeneId, _kisirlastirmaId, _hekimId, _pamukId, _karabasId;
+
+    private static IslemYapan Sahip => new(SahipId, false, false);
+    private static IslemYapan DigerSahip => new(DigerSahipId, false, false);
+    private static IslemYapan Hekim => new(HekimKullaniciId, false, true);
+
+    public RandevuServiceTestleri()
+    {
+        _baglanti = new SqliteConnection("DataSource=:memory:");
+        _baglanti.Open();
+
+        var secenekler = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseSqlite(_baglanti)
+            .Options;
+        _db = new ApplicationDbContext(secenekler);
+        _db.Database.EnsureCreated();
+
+        var gun = DateTime.Today.AddDays(7);
+        while (gun.DayOfWeek != DayOfWeek.Monday)
+            gun = gun.AddDays(1);
+        _pazartesi = gun;
+
+        VeriHazirla();
+        _servis = new RandevuService(_db);
+    }
+
+    private void VeriHazirla()
+    {
+        _db.Users.AddRange(
+            new ApplicationUser { Id = SahipId, UserName = "sahip@test", Ad = "Deniz", Soyad = "Kaya" },
+            new ApplicationUser { Id = DigerSahipId, UserName = "diger@test", Ad = "Ali", Soyad = "Can" },
+            new ApplicationUser { Id = HekimKullaniciId, UserName = "hekim@test", Ad = "Ayşe", Soyad = "Yılmaz" });
+
+        _db.KlinikCalismaSaatleri.AddRange(
+            new KlinikCalismaSaati { Gun = DayOfWeek.Monday, AcilisSaati = new(9, 0), KapanisSaati = new(18, 0) },
+            new KlinikCalismaSaati { Gun = DayOfWeek.Tuesday, AcilisSaati = new(9, 0), KapanisSaati = new(18, 0) });
+
+        var muayene = new Hizmet { Ad = "Muayene", SureDakika = 30, Ucret = 750 };
+        var kisirlastirma = new Hizmet { Ad = "Kısırlaştırma", SureDakika = 120, Ucret = 4500 };
+
+        var sali = DateOnly.FromDateTime(_pazartesi.AddDays(1));
+        var hekim = new Veteriner
+        {
+            KullaniciId = HekimKullaniciId,
+            Hizmetler = { muayene, kisirlastirma },
+            Musaitlikler =
+            {
+                new VeterinerMusaitlik { Gun = DayOfWeek.Monday, BaslangicSaati = new(9, 0), BitisSaati = new(12, 0) },
+                new VeterinerMusaitlik { Gun = DayOfWeek.Monday, BaslangicSaati = new(13, 0), BitisSaati = new(17, 0) },
+                new VeterinerMusaitlik { Gun = DayOfWeek.Tuesday, BaslangicSaati = new(9, 0), BitisSaati = new(17, 0) }
+            },
+            Izinler = { new VeterinerIzin { BaslangicTarihi = sali, BitisTarihi = sali } }
+        };
+
+        var pamuk = new EvcilHayvan
+            { Ad = "Pamuk", Tur = HayvanTuru.Kedi, Kilo = 4.2m, SahipId = SahipId };
+        var karabas = new EvcilHayvan
+            { Ad = "Karabaş", Tur = HayvanTuru.Kopek, Kilo = 20m, SahipId = DigerSahipId };
+
+        _db.AddRange(muayene, kisirlastirma, hekim, pamuk, karabas);
+        _db.SaveChanges();
+
+        _muayeneId = muayene.Id;
+        _kisirlastirmaId = kisirlastirma.Id;
+        _hekimId = hekim.Id;
+        _pamukId = pamuk.Id;
+        _karabasId = karabas.Id;
+    }
+
+    // Pazartesi günü verilen saatte randevu almayı dener
+    private Task<IslemSonucu<Randevu>> RandevuAl(IslemYapan kim, int hayvanId, int hizmetId, int saat, int dakika = 0)
+        => _servis.OlusturAsync(
+            new RandevuIstegi(hayvanId, hizmetId, _hekimId, _pazartesi.AddHours(saat).AddMinutes(dakika), null),
+            kim);
+
+    [Fact]
+    public async Task UygunSaatte_RandevuBekliyorDurumundaOlusur()
+    {
+        var sonuc = await RandevuAl(Sahip, _pamukId, _muayeneId, 10);
+
+        Assert.True(sonuc.Basarili, sonuc.Hata);
+        Assert.Equal(RandevuDurumu.Bekliyor, sonuc.Veri!.Durum);
+        Assert.Equal(750m, sonuc.Veri.Ucret);
+        Assert.Single(sonuc.Veri.DurumGecmisi);
+    }
+
+    [Fact]
+    public async Task HizmetSuresiOgleArasinaTasarsa_Reddedilir()
+    {
+        // 11:00 + 120 dk = 13:00, 12:00-13:00 öğle arasına taşıyor
+        var sonuc = await RandevuAl(Sahip, _pamukId, _kisirlastirmaId, 11);
+
+        Assert.False(sonuc.Basarili);
+        Assert.Contains("çalışmıyor", sonuc.Hata);
+    }
+
+    [Fact]
+    public async Task CakisanSaat_Reddedilir()
+    {
+        await RandevuAl(Sahip, _pamukId, _muayeneId, 10);                           // 10:00-10:30
+        var sonuc = await RandevuAl(DigerSahip, _karabasId, _muayeneId, 10, 15);    // 10:15-10:45
+
+        Assert.False(sonuc.Basarili);
+        Assert.Contains("başka bir randevusu", sonuc.Hata);
+    }
+
+    [Fact]
+    public async Task BitisikRandevular_Cakismaz()
+    {
+        await RandevuAl(Sahip, _pamukId, _muayeneId, 10);                           // 10:00-10:30
+        var sonuc = await RandevuAl(DigerSahip, _karabasId, _muayeneId, 10, 30);    // 10:30-11:00
+
+        Assert.True(sonuc.Basarili, sonuc.Hata);
+    }
+
+    [Fact]
+    public async Task IzinliGun_Reddedilir()
+    {
+        var sali = _pazartesi.AddDays(1).AddHours(10);
+        var sonuc = await _servis.OlusturAsync(
+            new RandevuIstegi(_pamukId, _muayeneId, _hekimId, sali, null), Sahip);
+
+        Assert.False(sonuc.Basarili);
+        Assert.Contains("izinli", sonuc.Hata);
+    }
+
+    [Fact]
+    public async Task BaskasininHayvaninaRandevu_AlinamazVeBilgiSizdirilmaz()
+    {
+        var sonuc = await RandevuAl(DigerSahip, _pamukId, _muayeneId, 10);
+
+        Assert.False(sonuc.Basarili);
+        Assert.Equal("Evcil hayvan bulunamadı.", sonuc.Hata);
+    }
+
+    [Fact]
+    public async Task ReddedilenRandevu_SaatiBosaltir()
+    {
+        var ilk = await RandevuAl(Sahip, _pamukId, _muayeneId, 10);
+        var red = await _servis.DurumDegistirAsync(ilk.Veri!.Id, RandevuDurumu.Reddedildi, Hekim, "Acil ameliyat");
+        var ikinci = await RandevuAl(DigerSahip, _karabasId, _muayeneId, 10);
+
+        Assert.True(red.Basarili, red.Hata);
+        Assert.True(ikinci.Basarili, ikinci.Hata);
+    }
+
+    [Fact]
+    public async Task HayvanSahibi_RandevuyuOnaylayamaz()
+    {
+        var randevu = await RandevuAl(Sahip, _pamukId, _muayeneId, 10);
+        var sonuc = await _servis.DurumDegistirAsync(randevu.Veri!.Id, RandevuDurumu.Onaylandi, Sahip);
+
+        Assert.False(sonuc.Basarili);
+        Assert.Contains("yetkiniz", sonuc.Hata);
+    }
+
+    [Fact]
+    public async Task BosSaatler_DoluSaatleriVeOgleArasinaTasanlariIcermez()
+    {
+        await RandevuAl(Sahip, _pamukId, _muayeneId, 10);   // 10:00-10:30 dolu
+
+        var saatler = await _servis.BosSaatleriGetirAsync(_muayeneId, DateOnly.FromDateTime(_pazartesi));
+        var baslangiclar = saatler.Select(s => s.Baslangic.TimeOfDay).ToList();
+
+        Assert.Contains(new TimeSpan(9, 30, 0), baslangiclar);         // 10:00'da biter, sığar
+        Assert.DoesNotContain(new TimeSpan(9, 45, 0), baslangiclar);   // 10:15'e uzanır, çakışır
+        Assert.DoesNotContain(new TimeSpan(10, 0, 0), baslangiclar);   // dolu
+        Assert.Contains(new TimeSpan(10, 30, 0), baslangiclar);        // bitişik, boş
+        Assert.Contains(new TimeSpan(11, 30, 0), baslangiclar);        // 12:00'de biter, sığar
+        Assert.DoesNotContain(new TimeSpan(11, 45, 0), baslangiclar);  // öğle arasına taşar
+        Assert.DoesNotContain(new TimeSpan(12, 0, 0), baslangiclar);   // öğle arası
+    }
+
+    public void Dispose()
+    {
+        _db.Dispose();
+        _baglanti.Dispose();
+    }
+}
