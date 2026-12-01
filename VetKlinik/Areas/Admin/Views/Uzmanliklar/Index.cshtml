@@ -1,0 +1,48 @@
+@model UzmanlikSayfaModel
+@{
+    ViewData["Title"] = "Uzmanlık Alanları";
+}
+
+<partial name="_AdminMenu" />
+
+<h1 class="h3 mb-3">Uzmanlık Alanları</h1>
+
+<form asp-action="Create" method="post" class="row g-2 align-items-start mb-4" style="max-width: 40rem;">
+    <div class="col">
+        <input asp-for="Yeni.Ad" class="form-control" placeholder="Yeni uzmanlık alanı, örn. Ortopedi" />
+        <span asp-validation-for="Yeni.Ad" class="text-danger small"></span>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Ekle</button>
+    </div>
+</form>
+
+<table class="table table-hover align-middle" style="max-width: 40rem;">
+    <thead>
+        <tr>
+            <th>Uzmanlık</th>
+            <th class="text-center">Hekim</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var u in Model.Liste)
+        {
+            <tr>
+                <td>@u.Ad</td>
+                <td class="text-center">@u.HekimSayisi</td>
+                <td class="text-end text-nowrap">
+                    <a asp-action="Edit" asp-route-id="@u.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                    <form asp-action="Delete" asp-route-id="@u.Id" method="post" class="d-inline"
+                          onsubmit="return confirm('&quot;@u.Ad&quot; silinsin mi? @u.HekimSayisi hekimin listesinden kaldırılacak.');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

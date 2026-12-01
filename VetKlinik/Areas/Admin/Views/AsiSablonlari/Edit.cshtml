@@ -1,0 +1,54 @@
+@model AsiSablonuFormModel
+@{
+    ViewData["Title"] = "Aşı Şablonunu Düzenle";
+}
+
+<partial name="_AdminMenu" />
+
+<h1 class="h3 mb-3">Aşı Şablonunu Düzenle</h1>
+
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post" style="max-width: 36rem;">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+    <div class="row">
+        <div class="col-sm-7 mb-3">
+            <label asp-for="AsiAdi" class="form-label"></label>
+            <input asp-for="AsiAdi" class="form-control" />
+            <span asp-validation-for="AsiAdi" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-5 mb-3">
+            <label asp-for="Tur" class="form-label"></label>
+            <select asp-for="Tur" class="form-select">
+                @foreach (var t in Enum.GetValues<HayvanTuru>())
+                {
+                    <option value="@t">@TurkceAdlar.Tur(t)</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="TekrarAraligiGun" class="form-label"></label>
+        <input asp-for="TekrarAraligiGun" class="form-control" />
+        <div class="form-text">Tek dozluk aşılar için boş bırakın.</div>
+        <span asp-validation-for="TekrarAraligiGun" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Aciklama" class="form-label"></label>
+        <textarea asp-for="Aciklama" class="form-control" rows="2"></textarea>
+        <span asp-validation-for="Aciklama" class="text-danger small"></span>
+    </div>
+
+    <div class="form-check mb-4">
+        <input asp-for="AktifMi" class="form-check-input" />
+        <label asp-for="AktifMi" class="form-check-label"></label>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Kaydet</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,52 @@
+@model VeterinerFormModel
+
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Ad" class="form-label"></label>
+        <input asp-for="Ad" class="form-control" />
+        <span asp-validation-for="Ad" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Soyad" class="form-label"></label>
+        <input asp-for="Soyad" class="form-control" />
+        <span asp-validation-for="Soyad" class="text-danger small"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Unvan" class="form-label"></label>
+    <input asp-for="Unvan" class="form-control" placeholder="örn. Vet. Hek., Dr. Vet. Hek." />
+    <span asp-validation-for="Unvan" class="text-danger small"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Biyografi" class="form-label"></label>
+    <textarea asp-for="Biyografi" class="form-control" rows="3"></textarea>
+    <span asp-validation-for="Biyografi" class="text-danger small"></span>
+</div>
+
+<fieldset class="mb-3">
+    <legend class="form-label fs-6">Uzmanlık alanları</legend>
+    @foreach (var u in Model.UzmanlikSecenekleri)
+    {
+        <div class="form-check form-check-inline">
+            <input class="form-check-input" type="checkbox" name="SeciliUzmanlikIdleri"
+                   value="@u.Id" id="uzmanlik-@u.Id" checked="@Model.SeciliUzmanlikIdleri.Contains(u.Id)" />
+            <label class="form-check-label" for="uzmanlik-@u.Id">@u.Ad</label>
+        </div>
+    }
+</fieldset>
+
+<fieldset class="mb-4">
+    <legend class="form-label fs-6">Verebildiği hizmetler</legend>
+    @foreach (var h in Model.HizmetSecenekleri)
+    {
+        <div class="form-check form-check-inline">
+            <input class="form-check-input" type="checkbox" name="SeciliHizmetIdleri"
+                   value="@h.Id" id="hizmet-@h.Id" checked="@Model.SeciliHizmetIdleri.Contains(h.Id)" />
+            <label class="form-check-label @(h.AktifMi ? "" : "text-muted")" for="hizmet-@h.Id">
+                @h.Ad@(h.AktifMi ? "" : " (pasif)")
+            </label>
+        </div>
+    }
+</fieldset>

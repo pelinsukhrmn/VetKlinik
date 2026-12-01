@@ -1,0 +1,21 @@
+@{
+    var aktif = ViewContext.RouteData.Values["controller"]?.ToString();
+    var sekmeler = new (string Controller, string Baslik)[]
+    {
+        ("Panel", "Özet"),
+        ("Hizmetler", "Hizmetler"),
+        ("Veterinerler", "Veterinerler"),
+        ("Uzmanliklar", "Uzmanlıklar"),
+        ("AsiSablonlari", "Aşı Şablonları"),
+        ("KlinikSaatleri", "Klinik Saatleri")
+    };
+}
+<ul class="nav nav-pills mb-4">
+    @foreach (var s in sekmeler)
+    {
+        <li class="nav-item">
+            <a class="nav-link @(aktif == s.Controller ? "active" : "")"
+               asp-area="Admin" asp-controller="@s.Controller" asp-action="Index">@s.Baslik</a>
+        </li>
+    }
+</ul>

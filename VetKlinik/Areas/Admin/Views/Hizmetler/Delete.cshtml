@@ -1,0 +1,38 @@
+@model HizmetListeSatiri
+@{
+    ViewData["Title"] = "Hizmeti Sil";
+}
+
+<partial name="_AdminMenu" />
+
+<h1 class="h3 mb-3">Hizmeti Sil</h1>
+
+<div class="card mb-3" style="max-width: 36rem;">
+    <div class="card-body">
+        <h2 class="h5">@Model.Ad</h2>
+        <p class="mb-1">Süre: @Model.SureDakika dk · Ücret: @Model.Ucret.ToString("C")</p>
+        <p class="mb-0">Bu hizmeti veren hekim: @Model.HekimSayisi · Randevu: @Model.RandevuSayisi</p>
+    </div>
+</div>
+
+@if (Model.RandevuSayisi > 0)
+{
+    <div class="alert alert-warning" style="max-width: 36rem;">
+        Bu hizmete ait @Model.RandevuSayisi randevu olduğu için silinemez. Randevu geçmişinin ve ciro
+        raporlarının bozulmaması için hizmeti pasif yapabilirsiniz.
+    </div>
+    @if (Model.AktifMi)
+    {
+        <form asp-action="AktiflikDegistir" asp-route-id="@Model.Id" method="post" class="d-inline">
+            <button type="submit" class="btn btn-warning">Pasif yap</button>
+        </form>
+    }
+}
+else
+{
+    <p>Bu hizmet kalıcı olarak silinecek. Emin misiniz?</p>
+    <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline">
+        <button type="submit" class="btn btn-danger">Evet, sil</button>
+    </form>
+}
+<a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>

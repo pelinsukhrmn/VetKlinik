@@ -1,0 +1,128 @@
+@model VeterinerDetayModel
+@{
+    ViewData["Title"] = Model.AdSoyad;
+}
+
+<partial name="_AdminMenu" />
+
+<div class="d-flex justify-content-between align-items-start mb-3">
+    <div>
+        <h1 class="h3 mb-1">@Model.Unvan @Model.AdSoyad</h1>
+        <div class="text-muted">@Model.Email</div>
+    </div>
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Bilgileri düzenle</a>
+</div>
+
+<p class="mb-1"><strong>Uzmanlık:</strong> @(Model.Uzmanliklar.Count == 0 ? "-" : string.Join(", ", Model.Uzmanliklar))</p>
+<p class="mb-4"><strong>Hizmetler:</strong> @(Model.Hizmetler.Count == 0 ? "-" : string.Join(", ", Model.Hizmetler))</p>
+
+<div class="row g-4">
+    <!-- Haftalık çalışma saatleri -->
+    <div class="col-lg-6">
+        <h2 class="h5">Haftalık çalışma saatleri</h2>
+
+        @if (Model.Musaitlikler.Count == 0)
+        {
+            <p class="text-muted">Çalışma saati tanımlanmamış. Bu hekime randevu alınamaz.</p>
+        }
+        else
+        {
+            <table class="table table-sm align-middle">
+                <tbody>
+                    @foreach (var m in Model.Musaitlikler)
+                    {
+                        <tr>
+                            <td>@TurkceAdlar.Gun(m.Gun)</td>
+                            <td>@m.BaslangicSaati.ToString("HH:mm") - @m.BitisSaati.ToString("HH:mm")</td>
+                            <td class="text-end">
+                                <form asp-action="MusaitlikSil" asp-route-id="@Model.Id" method="post" class="d-inline">
+                                    <input type="hidden" name="musaitlikId" value="@m.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+
+        <form asp-action="MusaitlikEkle" asp-route-id="@Model.Id" method="post" class="row g-2 align-items-end">
+            <div class="col-sm-4">
+                <label asp-for="YeniMusaitlik.Gun" class="form-label small"></label>
+                <select asp-for="YeniMusaitlik.Gun" class="form-select">
+                    @foreach (var g in TurkceAdlar.HaftaSirasi)
+                    {
+                        <option value="@g">@TurkceAdlar.Gun(g)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-sm-3">
+                <label asp-for="YeniMusaitlik.BaslangicSaati" class="form-label small"></label>
+                <input asp-for="YeniMusaitlik.BaslangicSaati" class="form-control" />
+            </div>
+            <div class="col-sm-3">
+                <label asp-for="YeniMusaitlik.BitisSaati" class="form-label small"></label>
+                <input asp-for="YeniMusaitlik.BitisSaati" class="form-control" />
+            </div>
+            <div class="col-sm-2">
+                <button type="submit" class="btn btn-primary w-100">Ekle</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- İzinler -->
+    <div class="col-lg-6">
+        <h2 class="h5">İzinler</h2>
+
+        @if (Model.Izinler.Count == 0)
+        {
+            <p class="text-muted">Planlanmış izin yok.</p>
+        }
+        else
+        {
+            <table class="table table-sm align-middle">
+                <tbody>
+                    @foreach (var i in Model.Izinler)
+                    {
+                        <tr>
+                            <td>
+                                @i.BaslangicTarihi.ToString("dd.MM.yyyy")
+                                @if (i.BitisTarihi != i.BaslangicTarihi)
+                                {
+                                    <text> - @i.BitisTarihi.ToString("dd.MM.yyyy")</text>
+                                }
+                            </td>
+                            <td class="text-muted">@i.Aciklama</td>
+                            <td class="text-end">
+                                <form asp-action="IzinSil" asp-route-id="@Model.Id" method="post" class="d-inline">
+                                    <input type="hidden" name="izinId" value="@i.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+
+        <form asp-action="IzinEkle" asp-route-id="@Model.Id" method="post" class="row g-2 align-items-end">
+            <div class="col-sm-4">
+                <label asp-for="YeniIzin.BaslangicTarihi" class="form-label small"></label>
+                <input asp-for="YeniIzin.BaslangicTarihi" class="form-control" />
+            </div>
+            <div class="col-sm-4">
+                <label asp-for="YeniIzin.BitisTarihi" class="form-label small"></label>
+                <input asp-for="YeniIzin.BitisTarihi" class="form-control" />
+            </div>
+            <div class="col-sm-4">
+                <label asp-for="YeniIzin.Aciklama" class="form-label small"></label>
+                <input asp-for="YeniIzin.Aciklama" class="form-control" placeholder="örn. Kongre" />
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary">İzin ekle</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<a asp-action="Index" class="btn btn-link mt-4 px-0">&larr; Hekim listesine dön</a>

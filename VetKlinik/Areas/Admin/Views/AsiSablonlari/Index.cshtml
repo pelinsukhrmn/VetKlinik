@@ -1,0 +1,96 @@
+@model AsiSablonuSayfaModel
+@{
+    ViewData["Title"] = "Aşı Şablonları";
+}
+
+<partial name="_AdminMenu" />
+
+<h1 class="h3 mb-1">Aşı Şablonları</h1>
+<p class="text-muted mb-3">
+    Aşı kaydı girilirken şablon seçilirse bir sonraki doz tarihi tekrar aralığına göre otomatik hesaplanır.
+    Tekrar aralığı boş bırakılan aşılar tek dozluk kabul edilir.
+</p>
+
+<form asp-action="Create" method="post" class="card card-body mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label asp-for="Yeni.AsiAdi" class="form-label small"></label>
+            <input asp-for="Yeni.AsiAdi" class="form-control" />
+            <span asp-validation-for="Yeni.AsiAdi" class="text-danger small"></span>
+        </div>
+        <div class="col-md-2">
+            <label asp-for="Yeni.Tur" class="form-label small"></label>
+            <select asp-for="Yeni.Tur" class="form-select">
+                @foreach (var t in Enum.GetValues<HayvanTuru>())
+                {
+                    <option value="@t">@TurkceAdlar.Tur(t)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label asp-for="Yeni.TekrarAraligiGun" class="form-label small"></label>
+            <input asp-for="Yeni.TekrarAraligiGun" class="form-control" placeholder="örn. 365" />
+            <span asp-validation-for="Yeni.TekrarAraligiGun" class="text-danger small"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Yeni.Aciklama" class="form-label small"></label>
+            <input asp-for="Yeni.Aciklama" class="form-control" />
+        </div>
+        <div class="col-md-1">
+            <button type="submit" class="btn btn-primary w-100">Ekle</button>
+        </div>
+    </div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Tür</th>
+                <th>Aşı</th>
+                <th>Tekrar</th>
+                <th class="text-center">Kayıt</th>
+                <th>Durum</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var s in Model.Liste)
+            {
+                <tr class="@(s.AktifMi ? "" : "text-muted")">
+                    <td>@TurkceAdlar.Tur(s.Tur)</td>
+                    <td>
+                        @s.AsiAdi
+                        @if (!string.IsNullOrEmpty(s.Aciklama))
+                        {
+                            <div class="small text-muted">@s.Aciklama</div>
+                        }
+                    </td>
+                    <td>@(s.TekrarAraligiGun is int gun ? $"{gun} günde bir" : "Tek doz")</td>
+                    <td class="text-center">@s.KayitSayisi</td>
+                    <td>
+                        @if (s.AktifMi)
+                        {
+                            <span class="badge text-bg-success">Aktif</span>
+                        }
+                        else
+                        {
+                            <span class="badge text-bg-secondary">Pasif</span>
+                        }
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Edit" asp-route-id="@s.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                        <form asp-action="Delete" asp-route-id="@s.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('&quot;@s.AsiAdi&quot; şablonu silinsin mi? Bu şablonla girilmiş aşı kayıtları korunur.');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
