@@ -1,0 +1,24 @@
+@model EvcilHayvan
+@{
+    ViewData["Title"] = $"{Model.Ad} - Sil";
+    var randevuSayisi = (int)ViewBag.RandevuSayisi;
+}
+
+<h1 class="h3 mb-3">@Model.Ad - Sil</h1>
+
+@if (randevuSayisi > 0)
+{
+    <div class="alert alert-warning" style="max-width: 36rem;">
+        @Model.Ad için @randevuSayisi randevu kaydı olduğu için silinemez. Muayene geçmişi korunmalıdır.
+    </div>
+}
+else
+{
+    <p style="max-width: 36rem;">
+        @Model.Ad ve tüm aşı ile kilo kayıtları kalıcı olarak silinecek. Emin misiniz?
+    </p>
+    <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline">
+        <button type="submit" class="btn btn-danger">Evet, sil</button>
+    </form>
+}
+<a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Vazgeç</a>

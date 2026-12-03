@@ -32,6 +32,7 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     .AddEntityFrameworkStores<ApplicationDbContext>();
 
 builder.Services.AddScoped<IRandevuService, RandevuService>();
+builder.Services.AddScoped<IEvcilHayvanService, EvcilHayvanService>();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
@@ -53,6 +54,9 @@ else
 }
 
 app.UseHttpsRedirection();
+// Çalışırken yüklenen dosyalar (hayvan fotoğrafları) için gerekli.
+// MapStaticAssets sadece derleme anında var olan dosyaları sunar.
+app.UseStaticFiles();
 
 // Uygulamanın dili bilgisayarın ayarına bağlı kalmasın: sayı, tarih ve para birimi Türkçe biçimde
 var turkce = new CultureInfo("tr-TR");

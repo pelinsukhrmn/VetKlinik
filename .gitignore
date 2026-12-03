@@ -483,3 +483,4 @@ $RECYCLE.BIN/
 *.db
 *.db-shm
 *.db-wal
+VetKlinik/wwwroot/uploads/

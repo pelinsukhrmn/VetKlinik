@@ -1,0 +1,55 @@
+@model List<EvcilHayvanKart>
+@{
+    var uyeMi = User.IsInRole(Roller.Uye);
+    ViewData["Title"] = uyeMi ? "Hayvanlarım" : "Hayvanlar";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+    @if (uyeMi)
+    {
+        <a asp-action="Create" class="btn btn-primary">+ Yeni hayvan</a>
+    }
+</div>
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">
+        @(uyeMi ? "Henüz kayıtlı hayvanınız yok. Randevu alabilmek için önce hayvanınızı ekleyin." : "Görüntülenecek hayvan yok.")
+    </p>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var h in Model)
+        {
+            <div class="col-sm-6 col-lg-4">
+                <div class="card h-100">
+                    @if (!string.IsNullOrEmpty(h.FotografYolu))
+                    {
+                        <img src="@h.FotografYolu" class="card-img-top" alt="@h.Ad" style="height: 180px; object-fit: cover;" />
+                    }
+                    else
+                    {
+                        <div class="card-img-top bg-light d-flex align-items-center justify-content-center text-secondary"
+                             style="height: 180px; font-size: 3rem;">@h.Ad[0]</div>
+                    }
+                    <div class="card-body">
+                        <h2 class="h5 card-title mb-1">@h.Ad</h2>
+                        <p class="text-muted small mb-2">
+                            @TurkceAdlar.Tur(h.Tur)@(string.IsNullOrEmpty(h.Irk) ? "" : $" · {h.Irk}")
+                        </p>
+                        <p class="mb-0 small">@TurkceAdlar.Yas(h.DogumTarihi) · @h.Kilo.ToString("0.##") kg</p>
+                        @if (!h.KendisininMi)
+                        {
+                            <p class="mb-0 small text-muted">Sahibi: @h.SahipAdi</p>
+                        }
+                    </div>
+                    <div class="card-footer bg-transparent border-0 pt-0">
+                        <a asp-action="Details" asp-route-id="@h.Id" class="btn btn-sm btn-outline-primary">Ayrıntılar</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
