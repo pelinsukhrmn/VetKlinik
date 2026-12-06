@@ -2,7 +2,7 @@
 
 - **Öğrenci No:** B241210104
 - **Ad Soyad:** Pelinsu Kahraman
-- **Ders Grubu:** 1A/Gündüz
+- **Ders Grubu:** 1A
 - **GitHub:** https://github.com/pelinsukhrmn/VetKlinik
 
 ## Proje Hakkında
