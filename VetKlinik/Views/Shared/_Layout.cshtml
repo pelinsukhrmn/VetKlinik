@@ -34,6 +34,18 @@
             </a>
         </li>
     }
+    @if (User.IsInRole(VetKlinik.Models.Roller.Uye))
+    {
+        <li class="nav-item">
+            <a class="nav-link text-dark" asp-area="" asp-controller="Randevular" asp-action="Index">Randevularım</a>
+        </li>
+    }
+    @if (User.IsInRole(VetKlinik.Models.Roller.Veteriner))
+    {
+        <li class="nav-item">
+            <a class="nav-link text-dark" asp-area="" asp-controller="HekimPaneli" asp-action="Index">Randevu Paneli</a>
+        </li>
+    }
     @if (User.IsInRole(VetKlinik.Models.Roller.Admin))
     {
         <li class="nav-item">

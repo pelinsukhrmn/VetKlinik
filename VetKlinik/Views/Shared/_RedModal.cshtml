@@ -1,0 +1,36 @@
+@* Reddet düğmeleri bu tek pencereyi açar. Düğmedeki data-id ve data-ozet, pencere açılırken forma yazılır. *@
+@{
+    var donus = Context.Request.Path + Context.Request.QueryString;
+}
+<div class="modal fade" id="redModal" tabindex="-1" aria-labelledby="redModalBaslik" aria-hidden="true">
+    <div class="modal-dialog">
+        <form asp-area="" asp-controller="Randevular" asp-action="Reddet" method="post" class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="redModalBaslik">Randevuyu reddet</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted mb-2" id="redModalOzet"></p>
+                <input type="hidden" name="id" id="redModalId" />
+                <input type="hidden" name="donus" value="@donus" />
+                <label for="redNedeni" class="form-label">Red nedeni (hayvan sahibi görecek)</label>
+                <textarea name="redNedeni" id="redNedeni" class="form-control" rows="3"
+                          required maxlength="500" placeholder="örn. Hekim o saatte acil ameliyatta"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="submit" class="btn btn-danger">Reddet</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+    // jQuery sayfanın sonunda yüklendiği için burada düz JavaScript kullanıyoruz.
+    // Bootstrap, pencere açılırken 'show.bs.modal' olayını tetikler; relatedTarget tıklanan düğmedir.
+    document.getElementById('redModal').addEventListener('show.bs.modal', function (e) {
+        var dugme = e.relatedTarget;
+        document.getElementById('redModalId').value = dugme.getAttribute('data-id');
+        document.getElementById('redModalOzet').textContent = dugme.getAttribute('data-ozet');
+        document.getElementById('redNedeni').value = '';
+    });
+</script>

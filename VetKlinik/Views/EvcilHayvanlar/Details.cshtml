@@ -2,6 +2,16 @@
 @{
     var h = Model.Hayvan;
     ViewData["Title"] = h.Ad;
+
+    var gecikmis = Model.Asilar.Where(a => a.Durum == AsiDurumu.Gecikmis).ToList();
+    var yaklasan = Model.Asilar.Where(a => a.Durum == AsiDurumu.Yaklasiyor).ToList();
+
+    var randevuTablosu = new RandevuTabloModel
+    {
+        Satirlar = Model.Randevular,
+        HayvanSutunu = false,
+        BosMesaj = "Görüntülenecek randevu yok."
+    };
 }
 
 <div class="row g-4">
@@ -19,13 +29,17 @@
     <div class="col-md-8">
         <div class="d-flex justify-content-between align-items-start">
             <h1 class="h3">@h.Ad</h1>
-            @if (Model.Duzenleyebilir)
-            {
-                <div class="text-nowrap">
+            <div class="text-nowrap">
+                @if (Model.RandevuAlabilir)
+                {
+                    <a asp-controller="Randevular" asp-action="Create" asp-route-hayvanId="@h.Id" class="btn btn-sm btn-primary">Randevu al</a>
+                }
+                @if (Model.Duzenleyebilir)
+                {
                     <a asp-action="Edit" asp-route-id="@h.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
                     <a asp-action="Delete" asp-route-id="@h.Id" class="btn btn-sm btn-outline-danger">Sil</a>
-                </div>
-            }
+                }
+            </div>
         </div>
 
         <table class="table table-sm w-auto">
@@ -40,4 +54,182 @@
     </div>
 </div>
 
+@* ---------------- Aşılar ---------------- *@
+<section class="mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h5 mb-0">Aşı kayıtları</h2>
+        @if (Model.AsiGirebilir)
+        {
+            <a asp-controller="AsiKayitlari" asp-action="Create" asp-route-hayvanId="@h.Id" class="btn btn-sm btn-primary">+ Aşı ekle</a>
+        }
+    </div>
+
+    @if (gecikmis.Count > 0 || yaklasan.Count > 0)
+    {
+        <div class="alert @(gecikmis.Count > 0 ? "alert-danger" : "alert-warning") py-2">
+            @if (gecikmis.Count > 0)
+            {
+                <div><strong>Gecikmiş aşı:</strong> @string.Join(", ", gecikmis.Select(a => $"{a.AsiAdi} ({AsiTakvimi.Aciklama(a)})"))</div>
+            }
+            @if (yaklasan.Count > 0)
+            {
+                <div><strong>Yaklaşan aşı:</strong> @string.Join(", ", yaklasan.Select(a => $"{a.AsiAdi} ({a.SonrakiDozTarihi:dd.MM.yyyy}, {AsiTakvimi.Aciklama(a)})"))</div>
+            }
+        </div>
+    }
+
+    @if (Model.Asilar.Count == 0)
+    {
+        <p class="text-muted">Aşı kaydı yok.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr>
+                        <th>Aşı</th>
+                        <th>Yapıldığı tarih</th>
+                        <th>Sonraki doz</th>
+                        <th>Durum</th>
+                        <th>Not</th>
+                        @if (Model.AsiGirebilir) { <th></th> }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model.Asilar)
+                    {
+                        // Renk + metin birlikte: renk körü kullanıcı da durumu okuyabilir
+                        var renk = a.Durum switch
+                        {
+                            AsiDurumu.Gecikmis => "danger",
+                            AsiDurumu.Yaklasiyor => "warning",
+                            AsiDurumu.Guncel => "success",
+                            _ => "secondary"
+                        };
+                        <tr class="@(a.Durum == AsiDurumu.Yenilendi ? "text-muted" : "")">
+                            <td>@a.AsiAdi</td>
+                            <td>@a.YapilmaTarihi.ToString("dd.MM.yyyy")</td>
+                            <td>@(a.SonrakiDozTarihi?.ToString("dd.MM.yyyy") ?? "-")</td>
+                            <td><span class="badge text-bg-@renk">@AsiTakvimi.Aciklama(a)</span></td>
+                            <td class="small">@a.Notlar</td>
+                            @if (Model.AsiGirebilir)
+                            {
+                                <td class="text-end text-nowrap">
+                                    <a asp-controller="AsiKayitlari" asp-action="Edit" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                                    @* Soru metni data-soru'da: aşı adında ' olsa bile JavaScript bozulmaz *@
+                                    <form asp-controller="AsiKayitlari" asp-action="Delete" asp-route-id="@a.Id" method="post" class="d-inline"
+                                          data-soru="@a.AsiAdi (@a.YapilmaTarihi.ToString("dd.MM.yyyy")) kaydı silinsin mi?"
+                                          onsubmit="return confirm(this.dataset.soru);">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                    </form>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@* ---------------- Kilo takibi ---------------- *@
+<section class="mt-4">
+    <h2 class="h5">Kilo takibi</h2>
+    @if (Model.KiloNoktalari.Count < 2)
+    {
+        <p class="text-muted">
+            Grafik için en az iki ölçüm gerekiyor.
+            @if (Model.KiloNoktalari.Count == 1)
+            {
+                <text>Tek ölçüm: @Model.KiloNoktalari[0].Tarih, @Model.KiloNoktalari[0].Kilo.ToString("0.##") kg.</text>
+            }
+        </p>
+    }
+    else
+    {
+        <div style="position: relative; height: 260px; max-width: 48rem;">
+            <canvas id="kiloGrafigi" aria-label="@h.Ad kilo grafiği" role="img"></canvas>
+        </div>
+        <p class="small text-muted mt-1 mb-1">● Sahip/kayıt güncellemesi &nbsp; ◆ Muayenede hekimin ölçtüğü</p>
+
+        @* Grafiği göremeyenler (ekran okuyucu, yazdırma) için aynı verinin tablo hali *@
+        <details class="small">
+            <summary>Ölçümleri tablo olarak göster</summary>
+            <table class="table table-sm w-auto mt-2">
+                <thead><tr><th>Tarih</th><th class="text-end">Kilo</th><th>Kaynak</th></tr></thead>
+                <tbody>
+                    @foreach (var k in Model.KiloNoktalari)
+                    {
+                        <tr><td>@k.Tarih</td><td class="text-end">@k.Kilo.ToString("0.##") kg</td><td>@(k.Muayene ? "Muayene" : "Kayıt")</td></tr>
+                    }
+                </tbody>
+            </table>
+        </details>
+    }
+</section>
+
+@* ---------------- Randevu ve muayene geçmişi ---------------- *@
+<section class="mt-4">
+    <h2 class="h5">Randevu ve muayene geçmişi</h2>
+    <partial name="_RandevuTablosu" model="randevuTablosu" />
+</section>
+
 <a asp-action="Index" class="btn btn-link px-0 mt-3">&larr; Listeye dön</a>
+
+@section Scripts {
+    @if (Model.KiloNoktalari.Count >= 2)
+    {
+        @* Sabit sürüm: CDN'deki kütüphane güncellense de sayfa aynı davranır *@
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+        <script>
+            // Json.Serialize veriyi JavaScript için güvenli biçimde yazar (<, >, & gibi karakterler kaçırılır).
+            // Bu yüzden veri içinde script etiketi kapatan bir metin olsa bile sayfa bozulmaz (XSS'e karşı).
+            var noktalar = @Json.Serialize(Model.KiloNoktalari);
+
+            new Chart(document.getElementById('kiloGrafigi'), {
+                type: 'line',
+                data: {
+                    labels: noktalar.map(function (n) { return n.tarih; }),
+                    datasets: [{
+                        label: 'Kilo (kg)',
+                        data: noktalar.map(function (n) { return n.kilo; }),
+                        borderColor: '#0d6efd',
+                        borderWidth: 2,
+                        tension: 0.2,
+                        // Muayene ölçümü: içi dolu koyu elmas; diğerleri: içi beyaz daire (renk + şekil)
+                        pointStyle: noktalar.map(function (n) { return n.muayene ? 'rectRot' : 'circle'; }),
+                        pointRadius: noktalar.map(function (n) { return n.muayene ? 6 : 4; }),
+                        pointHoverRadius: 8,
+                        pointBackgroundColor: noktalar.map(function (n) { return n.muayene ? '#0a3d8f' : '#ffffff'; }),
+                        pointBorderColor: '#0d6efd',
+                        pointBorderWidth: 2
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { display: false },   // tek seri: başlık yeterli
+                        tooltip: {
+                            callbacks: {
+                                label: function (c) {
+                                    var n = noktalar[c.dataIndex];
+                                    return n.kilo.toLocaleString('tr-TR') + ' kg' + (n.muayene ? ' (muayene)' : '');
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            title: { display: true, text: 'kg' },
+                            grid: { color: 'rgba(0,0,0,0.06)' },
+                            ticks: { callback: function (v) { return v.toLocaleString('tr-TR'); } }
+                        },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        </script>
+    }
+}

@@ -84,8 +84,9 @@ public class RegisterModel : PageModel
             return LocalRedirect(returnUrl);
         }
 
-        foreach (var error in result.Errors)
-            ModelState.AddModelError(string.Empty, error.Description);
+        // Kullanıcı adı = e-posta olduğu için "adres zaten kayıtlı" mesajı iki kez gelir; birini gösteriyoruz
+        foreach (var aciklama in result.Errors.Select(e => e.Description).Distinct())
+            ModelState.AddModelError(string.Empty, aciklama);
 
         return Page();
     }

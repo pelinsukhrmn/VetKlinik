@@ -122,7 +122,7 @@ public static class VeriTohumlayici
         var ayse = await KullaniciOlusturAsync(userManager,
             "ayse.yilmaz@vetklinik.test", "Vet12345", "Ayşe", "Yılmaz", Roller.Veteriner);
 
-        db.Veterinerler.Add(new Veteriner
+        var ayseHekim = new Veteriner
         {
             KullaniciId = ayse.Id,
             Unvan = "Vet. Hek.",
@@ -132,7 +132,8 @@ public static class VeriTohumlayici
             Musaitlikler = MusaitlikOlustur(
                 new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday },
                 (9, 12), (13, 17))
-        });
+        };
+        db.Veterinerler.Add(ayseHekim);
 
         // 2. veteriner: cerrah, haftanın belirli günleri; önümüzdeki hafta izinli
         var mehmet = await KullaniciOlusturAsync(userManager,
@@ -167,8 +168,61 @@ public static class VeriTohumlayici
         var kuduz = await db.AsiSablonlari.FirstAsync(s => s.Tur == HayvanTuru.Kedi && s.AsiAdi == "Kuduz");
         var karma = await db.AsiSablonlari.FirstAsync(s => s.Tur == HayvanTuru.Kedi && s.AsiAdi == "Karma Aşı");
 
-        var kuduzTarihi = bugun.AddMonths(-11);   // bir sonraki doz yaklaşıyor
+        // 365 - 345 = 20 gün kaldı: temiz veritabanında "yaklaşıyor" (sarı) görünsün
+        var kuduzTarihi = bugun.AddDays(-345);
         var karmaTarihi = bugun.AddMonths(-14);   // bir sonraki dozun tarihi geçmiş
+
+        // Demo randevuları: geçmişte tamamlanmış bir muayene ve onay bekleyen bir aşı randevusu.
+        // Servisi kullanmıyoruz çünkü servis geçmiş saate randevu oluşturmaya izin vermez.
+        var muayeneGunu = HaftaIciGunu(bugun.AddDays(-30), geriye: true);
+        var asiGunu = HaftaIciGunu(bugun.AddDays(2), geriye: false);
+        var genelMuayene = hizmetler.First(h => h.Ad == "Genel Muayene");
+        var asiHizmeti = hizmetler.First(h => h.Ad == "Aşı Uygulaması");
+
+        var tamamlanan = new Randevu
+        {
+            Veteriner = ayseHekim,
+            Hizmet = genelMuayene,
+            Baslangic = muayeneGunu.ToDateTime(new TimeOnly(10, 0)),
+            Bitis = muayeneGunu.ToDateTime(new TimeOnly(10, 0)).AddMinutes(genelMuayene.SureDakika),
+            SureDakika = genelMuayene.SureDakika,
+            Ucret = genelMuayene.Ucret,
+            Durum = RandevuDurumu.Tamamlandi,
+            SahipNotu = "Yıllık kontrol",
+            OlusturulmaTarihi = muayeneGunu.AddDays(-3).ToDateTime(new TimeOnly(20, 15)),
+            MuayeneNotu = new MuayeneNotu
+            {
+                Bulgular = "Genel durumu iyi. Diş taşı başlangıcı var. Karma aşının tarihi geçmiş.",
+                Tedavi = "Karma aşı için randevu alınmalı. 6 ay sonra diş kontrolü önerilir."
+            },
+            DurumGecmisi =
+            {
+                new RandevuDurumGecmisi { YeniDurum = RandevuDurumu.Bekliyor, DegistirenKullaniciId = uye.Id,
+                    Tarih = muayeneGunu.AddDays(-3).ToDateTime(new TimeOnly(20, 15)), Aciklama = "Randevu oluşturuldu." },
+                new RandevuDurumGecmisi { EskiDurum = RandevuDurumu.Bekliyor, YeniDurum = RandevuDurumu.Onaylandi,
+                    DegistirenKullaniciId = ayse.Id, Tarih = muayeneGunu.AddDays(-2).ToDateTime(new TimeOnly(9, 5)) },
+                new RandevuDurumGecmisi { EskiDurum = RandevuDurumu.Onaylandi, YeniDurum = RandevuDurumu.Tamamlandi,
+                    DegistirenKullaniciId = ayse.Id, Tarih = muayeneGunu.ToDateTime(new TimeOnly(10, 35)),
+                    Aciklama = "Muayene tamamlandı, muayene notu girildi." }
+            }
+        };
+
+        var bekleyen = new Randevu
+        {
+            Veteriner = ayseHekim,
+            Hizmet = asiHizmeti,
+            Baslangic = asiGunu.ToDateTime(new TimeOnly(10, 0)),
+            Bitis = asiGunu.ToDateTime(new TimeOnly(10, 0)).AddMinutes(asiHizmeti.SureDakika),
+            SureDakika = asiHizmeti.SureDakika,
+            Ucret = asiHizmeti.Ucret,
+            Durum = RandevuDurumu.Bekliyor,
+            SahipNotu = "Karma aşısı",
+            DurumGecmisi =
+            {
+                new RandevuDurumGecmisi { YeniDurum = RandevuDurumu.Bekliyor, DegistirenKullaniciId = uye.Id,
+                    Aciklama = "Randevu oluşturuldu." }
+            }
+        };
 
         db.EvcilHayvanlar.Add(new EvcilHayvan
         {
@@ -197,8 +251,10 @@ public static class VeriTohumlayici
             {
                 new KiloOlcumu { OlcumTarihi = bugun.AddMonths(-12), Kilo = 3.6m },
                 new KiloOlcumu { OlcumTarihi = bugun.AddMonths(-6), Kilo = 4.0m },
-                new KiloOlcumu { OlcumTarihi = bugun.AddMonths(-1), Kilo = 4.2m }
-            }
+                // Muayenede hekimin ölçtüğü kilo: grafikte farklı işaretlenir
+                new KiloOlcumu { OlcumTarihi = muayeneGunu, Kilo = 4.2m, Randevu = tamamlanan }
+            },
+            Randevular = { tamamlanan, bekleyen }
         });
 
         await db.SaveChangesAsync();
@@ -224,6 +280,14 @@ public static class VeriTohumlayici
             await userManager.AddToRoleAsync(kullanici, rol);
 
         return kullanici;
+    }
+
+    // Ayşe Hanım Pazartesi-Cuma çalışıyor; demo randevusu hafta sonuna denk gelmesin
+    private static DateOnly HaftaIciGunu(DateOnly gun, bool geriye)
+    {
+        while (gun.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+            gun = gun.AddDays(geriye ? -1 : 1);
+        return gun;
     }
 
     private static List<VeterinerMusaitlik> MusaitlikOlustur(DayOfWeek[] gunler, params (int Bas, int Bit)[] araliklar)

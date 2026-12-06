@@ -1,0 +1,32 @@
+@model HekimPaneliModel
+@{
+    ViewData["Title"] = "Randevu Paneli";
+    var sekmeler = new (string Kod, string Baslik, int? Sayi)[]
+    {
+        ("bugun", "Bugün", null),
+        ("bekleyen", "Onay bekleyen", Model.BekleyenSayisi),
+        ("islem", "Not girilecek", Model.NotBekleyenSayisi),
+        ("yaklasan", "Yaklaşan", null),
+        ("gecmis", "Geçmiş", null)
+    };
+}
+
+<h1 class="h3 mb-3">Randevu Paneli</h1>
+
+<ul class="nav nav-pills mb-3">
+    @foreach (var s in sekmeler)
+    {
+        <li class="nav-item">
+            <a class="nav-link @(Model.Filtre == s.Kod ? "active" : "")" asp-action="Index" asp-route-filtre="@s.Kod">
+                @s.Baslik
+                @if (s.Sayi > 0)
+                {
+                    <span class="badge text-bg-warning ms-1">@s.Sayi</span>
+                }
+            </a>
+        </li>
+    }
+</ul>
+
+<partial name="_RandevuTablosu" model="Model.Tablo" />
+<partial name="_RedModal" />

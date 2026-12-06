@@ -12,3 +12,9 @@ public record BosSaat(
     string VeterinerAdi,
     DateTime Baslangic,
     DateTime Bitis);
+
+// Hekimin muayene sonunda girdiği bilgiler. Kilo isteğe bağlıdır.
+public record MuayeneNotuIstegi(
+    string Bulgular,
+    string? Tedavi,
+    decimal? Kilo);

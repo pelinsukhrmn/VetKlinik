@@ -29,11 +29,29 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
         options.Password.RequireNonAlphanumeric = false;
     })
     .AddRoles<IdentityRole>()
-    .AddEntityFrameworkStores<ApplicationDbContext>();
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    // "Passwords must have at least one digit" gibi mesajlar yerine Türkçeleri
+    .AddErrorDescriber<TurkceIdentityHatalari>();
 
 builder.Services.AddScoped<IRandevuService, RandevuService>();
 builder.Services.AddScoped<IEvcilHayvanService, EvcilHayvanService>();
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    // Model binding'in kendi ürettiği İngilizce mesajlar ("The value 'abc' is not valid for Kilo.").
+    // ValueMustBeANumber istemci tarafında da kullanılır (data-val-number).
+    var m = options.ModelBindingMessageProvider;
+    m.SetValueMustNotBeNullAccessor(alan => $"{alan} alanı boş bırakılamaz.");
+    m.SetAttemptedValueIsInvalidAccessor((deger, alan) => $"'{deger}' değeri {alan} için geçerli değil.");
+    m.SetNonPropertyAttemptedValueIsInvalidAccessor(deger => $"'{deger}' değeri geçerli değil.");
+    m.SetUnknownValueIsInvalidAccessor(alan => $"{alan} için girilen değer geçerli değil.");
+    m.SetNonPropertyUnknownValueIsInvalidAccessor(() => "Girilen değer geçerli değil.");
+    m.SetValueIsInvalidAccessor(deger => $"'{deger}' değeri geçerli değil.");
+    m.SetValueMustBeANumberAccessor(alan => $"{alan} bir sayı olmalıdır.");
+    m.SetNonPropertyValueMustBeANumberAccessor(() => "Bu alan bir sayı olmalıdır.");
+    m.SetMissingBindRequiredValueAccessor(alan => $"{alan} alanı için değer girilmedi.");
+    m.SetMissingKeyOrValueAccessor(() => "Değer girilmesi zorunludur.");
+    m.SetMissingRequestBodyRequiredValueAccessor(() => "İstek gövdesi boş olamaz.");
+});
 
 var app = builder.Build();
 
@@ -69,6 +87,8 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 
 app.UseRouting();
 
+// Önce kim olduğu (authentication), sonra neye yetkisi olduğu (authorization)
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();

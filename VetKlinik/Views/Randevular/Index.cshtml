@@ -1,0 +1,19 @@
+@{
+    ViewData["Title"] = "Randevularım";
+    var yaklasan = (RandevuTabloModel)ViewBag.Yaklasan;
+    var gecmis = (RandevuTabloModel)ViewBag.Gecmis;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Randevularım</h1>
+    @if (User.IsInRole(Roller.Uye))
+    {
+        <a asp-action="Create" class="btn btn-primary">+ Randevu al</a>
+    }
+</div>
+
+<h2 class="h5">Yaklaşan randevular</h2>
+<partial name="_RandevuTablosu" model="yaklasan" />
+
+<h2 class="h5 mt-4">Geçmiş ve sonuçlanan randevular</h2>
+<partial name="_RandevuTablosu" model="gecmis" />

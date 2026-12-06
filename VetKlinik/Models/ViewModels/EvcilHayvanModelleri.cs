@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using VetKlinik.Models.Entities;
 using VetKlinik.Models.Enums;
+using VetKlinik.Services;
 
 namespace VetKlinik.Models.ViewModels;
 
@@ -35,6 +36,7 @@ public class EvcilHayvanFormModel
     public string? Irk { get; set; }
 
     [Required(ErrorMessage = "Doğum tarihi zorunludur.")]
+    [GelecekTarihOlamaz]
     [Display(Name = "Doğum tarihi")]
     public DateOnly? DogumTarihi { get; set; }
 
@@ -59,4 +61,13 @@ public class EvcilHayvanDetayModel
     public EvcilHayvan Hayvan { get; set; } = null!;
     public string SahipAdi { get; set; } = string.Empty;
     public bool Duzenleyebilir { get; set; }
+    public bool AsiGirebilir { get; set; }
+    public bool RandevuAlabilir { get; set; }
+    public List<AsiSatiri> Asilar { get; set; } = new();
+    public List<KiloNoktasi> KiloNoktalari { get; set; } = new();
+    public List<RandevuSatiri> Randevular { get; set; } = new();
 }
+
+// Kilo grafiğinin bir noktası. Sayfaya JSON olarak gömülür.
+// Muayene: ölçüm bir randevuda hekim tarafından mı alındı (grafikte farklı işaretlenir)
+public record KiloNoktasi(string Tarih, decimal Kilo, bool Muayene);

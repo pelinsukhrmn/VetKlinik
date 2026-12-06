@@ -1,0 +1,86 @@
+@model RandevuFormModel
+@{
+    ViewData["Title"] = "Randevu Al";
+}
+
+<h1 class="h3 mb-3">Randevu Al</h1>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="EvcilHayvanId" class="form-label"></label>
+                <select asp-for="EvcilHayvanId" asp-items="Model.Hayvanlar" class="form-select">
+                    <option value="">Seçin...</option>
+                </select>
+                <span asp-validation-for="EvcilHayvanId" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="HizmetId" class="form-label"></label>
+                <select asp-for="HizmetId" class="form-select">
+                    @foreach (var h in Model.Hizmetler)
+                    {
+                        <option value="@h.Id">@h.Ad - @h.SureDakika dk, @h.Ucret.ToString("C")</option>
+                    }
+                </select>
+                <span asp-validation-for="HizmetId" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="VeterinerId" class="form-label"></label>
+                @* Seçenekler hizmete göre değişir; randevu-formu.js hizmet değişince yeniden doldurur *@
+                <select asp-for="VeterinerId" asp-items="Model.Hekimler" class="form-select"
+                        data-url="@Url.Action("Hekimler")">
+                </select>
+                <span asp-validation-for="VeterinerId" class="text-danger small"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Tarih" class="form-label"></label>
+                    <input asp-for="Tarih" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    <span asp-validation-for="Tarih" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Saat" class="form-label"></label>
+                    <input asp-for="Saat" class="form-control" />
+                    <span asp-validation-for="Saat" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div id="bosSaatKutusu" class="mb-3 small" data-url="@Url.Action("BosSaatler")"></div>
+
+            <div class="mb-4">
+                <label asp-for="SahipNotu" class="form-label"></label>
+                <textarea asp-for="SahipNotu" class="form-control" rows="2"
+                          placeholder="örn. Son iki gündür iştahsız"></textarea>
+                <span asp-validation-for="SahipNotu" class="text-danger small"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Randevu talebi gönder</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+        </form>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-body small">
+                <h2 class="h6">Nasıl çalışır?</h2>
+                <ul class="mb-0 ps-3">
+                    <li>Randevu, hekimin çalışma saatleri içinde ve hizmetin süresi boyunca boş olmalıdır.</li>
+                    <li>Talebiniz önce <strong>Onay bekliyor</strong> durumunda oluşur; hekim veya klinik onaylar.</li>
+                    <li>Saati gelmemiş randevunuzu iptal edebilirsiniz.</li>
+                    <li>Onaylanan randevuyu takviminize ekleyebilirsiniz (.ics).</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/randevu-formu.js" asp-append-version="true"></script>
+}

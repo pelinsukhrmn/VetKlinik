@@ -17,12 +17,15 @@ public class EvcilHayvanlarController : Controller
 
     private readonly ApplicationDbContext _db;
     private readonly IEvcilHayvanService _hayvanlar;
+    private readonly IRandevuService _randevular;
     private readonly IWebHostEnvironment _ortam;
 
-    public EvcilHayvanlarController(ApplicationDbContext db, IEvcilHayvanService hayvanlar, IWebHostEnvironment ortam)
+    public EvcilHayvanlarController(ApplicationDbContext db, IEvcilHayvanService hayvanlar,
+        IRandevuService randevular, IWebHostEnvironment ortam)
     {
         _db = db;
         _hayvanlar = hayvanlar;
+        _randevular = randevular;
         _ortam = ortam;
     }
 
@@ -53,18 +56,40 @@ public class EvcilHayvanlarController : Controller
     {
         var yapan = User.IslemYapanOlarak();
 
-        // Başkasının hayvanı bu sorguda yoktur, bu yüzden 404 döner
+        // Başkasının hayvanı bu sorguda yoktur, bu yüzden 404 döner.
+        // AsSplitQuery: iki koleksiyon (aşı, kilo) tek JOIN'de birleşince satırlar çarpılır; ayrı sorgular daha verimli.
         var hayvan = await _hayvanlar.ErisilebilirHayvanlar(yapan).AsNoTracking()
             .Include(h => h.Sahip)
+            .Include(h => h.AsiKayitlari)
+            .Include(h => h.KiloOlcumleri)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(h => h.Id == id);
         if (hayvan is null)
             return NotFound();
+
+        // Randevu geçmişi de randevu erişim kuralından geçer: hekim sadece kendi randevularını görür
+        var randevular = await _randevular.ErisilebilirRandevular(yapan).AsNoTracking()
+            .Where(r => r.EvcilHayvanId == id)
+            .Include(r => r.Hizmet)
+            .Include(r => r.Veteriner).ThenInclude(v => v!.Kullanici)
+            .Include(r => r.EvcilHayvan).ThenInclude(h => h!.Sahip)
+            .OrderByDescending(r => r.Baslangic)
+            .Take(20)
+            .ToListAsync();
 
         return View(new EvcilHayvanDetayModel
         {
             Hayvan = hayvan,
             SahipAdi = $"{hayvan.Sahip!.Ad} {hayvan.Sahip.Soyad}",
-            Duzenleyebilir = _hayvanlar.DuzenleyebilirMi(hayvan, yapan)
+            Duzenleyebilir = _hayvanlar.DuzenleyebilirMi(hayvan, yapan),
+            AsiGirebilir = _hayvanlar.AsiGirebilirMi(hayvan, yapan),
+            RandevuAlabilir = hayvan.SahipId == yapan.KullaniciId && User.IsInRole(Roller.Uye),
+            Asilar = AsiTakvimi.Hesapla(hayvan.AsiKayitlari, DateOnly.FromDateTime(DateTime.Today)),
+            KiloNoktalari = hayvan.KiloOlcumleri
+                .OrderBy(k => k.OlcumTarihi)
+                .Select(k => new KiloNoktasi(k.OlcumTarihi.ToString("dd.MM.yyyy"), k.Kilo, k.RandevuId != null))
+                .ToList(),
+            Randevular = randevular.Select(r => RandevuSatiri.Olustur(r, _randevular, yapan)).ToList()
         });
     }
 
@@ -212,14 +237,9 @@ public class EvcilHayvanlarController : Controller
 
     private void EkKontrolleriYap(EvcilHayvanFormModel model)
     {
-        if (model.DogumTarihi is DateOnly dogum)
-        {
-            var bugun = DateOnly.FromDateTime(DateTime.Today);
-            if (dogum > bugun)
-                ModelState.AddModelError(nameof(model.DogumTarihi), "Doğum tarihi gelecekte olamaz.");
-            else if (dogum < bugun.AddYears(-50))
-                ModelState.AddModelError(nameof(model.DogumTarihi), "Doğum tarihi 50 yıldan eski olamaz.");
-        }
+        // "Gelecekte olamaz" kuralı form modelindeki [GelecekTarihOlamaz] attribute'unda
+        if (model.DogumTarihi is DateOnly dogum && dogum < DateOnly.FromDateTime(DateTime.Today).AddYears(-50))
+            ModelState.AddModelError(nameof(model.DogumTarihi), "Doğum tarihi 50 yıldan eski olamaz.");
 
         if (model.Fotograf is not null)
         {

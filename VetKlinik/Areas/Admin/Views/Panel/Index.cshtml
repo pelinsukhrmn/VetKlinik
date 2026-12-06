@@ -9,12 +9,15 @@
 
 <div class="row g-3">
     <div class="col-sm-6 col-lg-3">
-        <div class="card h-100 border-warning">
+        @* Kartın tamamı tıklanabilir: onay bekleyenler filtresiyle randevu listesine gider *@
+        <a asp-controller="Randevular" asp-action="Index" asp-route-Durum="@RandevuDurumu.Bekliyor"
+           class="card h-100 border-warning text-decoration-none text-reset">
             <div class="card-body">
                 <div class="text-muted small">Onay bekleyen randevu</div>
                 <div class="display-6">@Model.BekleyenRandevu</div>
+                <div class="small text-primary">Listeyi aç &rarr;</div>
             </div>
-        </div>
+        </a>
     </div>
     <div class="col-sm-6 col-lg-3">
         <div class="card h-100">

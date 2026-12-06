@@ -10,6 +10,9 @@ public interface IEvcilHayvanService
 
     // Görmek ile değiştirmek farklı: veteriner hastasını görür ama bilgilerini değiştiremez
     bool DuzenleyebilirMi(EvcilHayvan hayvan, IslemYapan yapan);
+
+    // Aşı kaydını sahip ve admin girer; veteriner de kendi hastasına aşı girebilir
+    bool AsiGirebilirMi(EvcilHayvan hayvan, IslemYapan yapan);
 }
 
 public class EvcilHayvanService : IEvcilHayvanService
@@ -38,4 +41,10 @@ public class EvcilHayvanService : IEvcilHayvanService
 
     public bool DuzenleyebilirMi(EvcilHayvan hayvan, IslemYapan yapan) =>
         yapan.AdminMi || hayvan.SahipId == yapan.KullaniciId;
+
+    // DİKKAT: Bu metot sadece ErisilebilirHayvanlar sorgusundan gelmiş bir hayvan için çağrılmalı.
+    // "Veteriner ise girebilir" kısmı, veterinerin o sorguda sadece kendi hastalarını
+    // görebilmesine dayanıyor; başka bir yoldan gelen hayvanla çağrılırsa her hekime izin verir.
+    public bool AsiGirebilirMi(EvcilHayvan hayvan, IslemYapan yapan) =>
+        DuzenleyebilirMi(hayvan, yapan) || yapan.VeterinerMi;
 }

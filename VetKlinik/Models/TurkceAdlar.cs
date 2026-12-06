@@ -35,6 +35,30 @@ public static class TurkceAdlar
         HayvanTuru.Surungen => "Sürüngen",
         _ => "Diğer"
     };
+    public static string Durum(RandevuDurumu durum) => durum switch
+    {
+        RandevuDurumu.Bekliyor => "Onay bekliyor",
+        RandevuDurumu.Onaylandi => "Onaylandı",
+        RandevuDurumu.Reddedildi => "Reddedildi",
+        RandevuDurumu.Tamamlandi => "Tamamlandı",
+        _ => "İptal edildi"
+    };
+
+    // Bootstrap rozet rengi (text-bg-...)
+    public static string DurumRengi(RandevuDurumu durum) => durum switch
+    {
+        RandevuDurumu.Bekliyor => "warning",
+        RandevuDurumu.Onaylandi => "primary",
+        RandevuDurumu.Reddedildi => "danger",
+        RandevuDurumu.Tamamlandi => "success",
+        _ => "secondary"
+    };
+
+    // "Dr. Vet. Hek. Mehmet Demir". LINQ sorgusunun en son Select'inde de kullanılabilir
+    // (EF Core son projeksiyondaki C# metotlarını veritabanından veri geldikten sonra çalıştırır).
+    public static string HekimAdi(string? unvan, string ad, string soyad) =>
+        $"{unvan} {ad} {soyad}".Trim();
+
     // "3 yaş 2 aylık", "5 aylık" gibi
     public static string Yas(DateOnly dogumTarihi)
     {

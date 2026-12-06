@@ -1,0 +1,3 @@
+@model RandevuDurumu
+@* Durumun rengi ve Türkçe adı tek yerde (TurkceAdlar): her listede aynı görünür *@
+<span class="badge text-bg-@TurkceAdlar.DurumRengi(Model)">@TurkceAdlar.Durum(Model)</span>

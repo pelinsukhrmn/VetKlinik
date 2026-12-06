@@ -1,0 +1,49 @@
+@model MuayeneNotuFormModel
+@{
+    ViewData["Title"] = "Muayene Notu";
+}
+
+<h1 class="h3 mb-1">Muayene Notu</h1>
+<p class="text-muted mb-3">@Model.Ozet</p>
+
+@if (!Model.Tamamlanmis)
+{
+    <div class="alert alert-info py-2" style="max-width: 48rem;">
+        Kaydettiğinizde randevu <strong>Tamamlandı</strong> durumuna geçer.
+    </div>
+}
+
+<div class="row">
+    <div class="col-lg-8">
+        <form asp-action="MuayeneNotu" asp-route-id="@Model.RandevuId" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="Bulgular" class="form-label"></label>
+                <textarea asp-for="Bulgular" class="form-control" rows="5"
+                          placeholder="örn. Genel durum iyi, ateş 38,6, kulak kanalında hafif kızarıklık"></textarea>
+                <span asp-validation-for="Bulgular" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Tedavi" class="form-label"></label>
+                <textarea asp-for="Tedavi" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Tedavi" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-4" style="max-width: 16rem;">
+                <label asp-for="Kilo" class="form-label"></label>
+                <input asp-for="Kilo" class="form-control" placeholder="örn. 4,3" />
+                <div class="form-text">Girilirse hayvanın kilo grafiğine muayene ölçümü olarak eklenir.</div>
+                <span asp-validation-for="Kilo" class="text-danger small"></span>
+            </div>
+
+            <button type="submit" class="btn btn-success">Kaydet</button>
+            <a asp-action="Details" asp-route-id="@Model.RandevuId" class="btn btn-outline-secondary">Vazgeç</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

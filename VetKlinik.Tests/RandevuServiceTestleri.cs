@@ -13,6 +13,8 @@ public class RandevuServiceTestleri : IDisposable
     private const string SahipId = "sahip-1";
     private const string DigerSahipId = "sahip-2";
     private const string HekimKullaniciId = "hekim-1";
+    private const string DigerHekimKullaniciId = "hekim-2";
+    private const string AdminId = "admin-1";
 
     private readonly SqliteConnection _baglanti;
     private readonly ApplicationDbContext _db;
@@ -24,6 +26,8 @@ public class RandevuServiceTestleri : IDisposable
     private static IslemYapan Sahip => new(SahipId, false, false);
     private static IslemYapan DigerSahip => new(DigerSahipId, false, false);
     private static IslemYapan Hekim => new(HekimKullaniciId, false, true);
+    private static IslemYapan DigerHekim => new(DigerHekimKullaniciId, false, true);
+    private static IslemYapan Admin => new(AdminId, true, false);
 
     public RandevuServiceTestleri()
     {
@@ -50,7 +54,9 @@ public class RandevuServiceTestleri : IDisposable
         _db.Users.AddRange(
             new ApplicationUser { Id = SahipId, UserName = "sahip@test", Ad = "Deniz", Soyad = "Kaya" },
             new ApplicationUser { Id = DigerSahipId, UserName = "diger@test", Ad = "Ali", Soyad = "Can" },
-            new ApplicationUser { Id = HekimKullaniciId, UserName = "hekim@test", Ad = "Ayşe", Soyad = "Yılmaz" });
+            new ApplicationUser { Id = HekimKullaniciId, UserName = "hekim@test", Ad = "Ayşe", Soyad = "Yılmaz" },
+            new ApplicationUser { Id = DigerHekimKullaniciId, UserName = "hekim2@test", Ad = "Mehmet", Soyad = "Demir" },
+            new ApplicationUser { Id = AdminId, UserName = "admin@test", Ad = "Sistem", Soyad = "Yöneticisi" });
 
         _db.KlinikCalismaSaatleri.AddRange(
             new KlinikCalismaSaati { Gun = DayOfWeek.Monday, AcilisSaati = new(9, 0), KapanisSaati = new(18, 0) },
@@ -78,7 +84,10 @@ public class RandevuServiceTestleri : IDisposable
         var karabas = new EvcilHayvan
             { Ad = "Karabaş", Tur = HayvanTuru.Kopek, Kilo = 20m, SahipId = DigerSahipId };
 
-        _db.AddRange(muayene, kisirlastirma, hekim, pamuk, karabas);
+        // Randevusu olmayan ikinci hekim: "başka hekim not giremez" testi için
+        var digerHekim = new Veteriner { KullaniciId = DigerHekimKullaniciId };
+
+        _db.AddRange(muayene, kisirlastirma, hekim, digerHekim, pamuk, karabas);
         _db.SaveChanges();
 
         _muayeneId = muayene.Id;
@@ -190,6 +199,150 @@ public class RandevuServiceTestleri : IDisposable
         Assert.Contains(new TimeSpan(11, 30, 0), baslangiclar);        // 12:00'de biter, sığar
         Assert.DoesNotContain(new TimeSpan(11, 45, 0), baslangiclar);  // öğle arasına taşar
         Assert.DoesNotContain(new TimeSpan(12, 0, 0), baslangiclar);   // öğle arası
+    }
+
+    // ---------------- Erişim (IDOR) ----------------
+
+    [Fact]
+    public async Task ErisilebilirRandevular_UyeSadeceKendiHayvanininRandevusunuGorur()
+    {
+        var pamukRandevusu = await RandevuAl(Sahip, _pamukId, _muayeneId, 10);
+        var karabasRandevusu = await RandevuAl(DigerSahip, _karabasId, _muayeneId, 11);
+
+        var gorduklerim = await _servis.ErisilebilirRandevular(Sahip).Select(r => r.Id).ToListAsync();
+
+        Assert.Contains(pamukRandevusu.Veri!.Id, gorduklerim);
+        Assert.DoesNotContain(karabasRandevusu.Veri!.Id, gorduklerim);
+    }
+
+    [Fact]
+    public async Task BaskasininRandevusunuIptal_BulunamadiDoner()
+    {
+        var randevu = await RandevuAl(Sahip, _pamukId, _muayeneId, 10);
+        var sonuc = await _servis.DurumDegistirAsync(randevu.Veri!.Id, RandevuDurumu.IptalEdildi, DigerSahip);
+
+        Assert.False(sonuc.Basarili);
+        Assert.Equal("Randevu bulunamadı.", sonuc.Hata);
+    }
+
+    // ---------------- Admin düzenlemesi (haricRandevuId) ----------------
+
+    [Fact]
+    public async Task Duzenleme_RandevununKendiEskiSaatiniDoluSaymaz()
+    {
+        var randevu = await RandevuAl(Sahip, _pamukId, _muayeneId, 10);   // 10:00-10:30
+
+        // 10:15-10:45 eski haliyle çakışırdı; kendisi hariç tutulduğu için kabul edilmeli
+        var sonuc = await _servis.GuncelleAsync(randevu.Veri!.Id, _hekimId, _pazartesi.AddHours(10).AddMinutes(15), Admin);
+
+        Assert.True(sonuc.Basarili, sonuc.Hata);
+        Assert.Equal(_pazartesi.AddHours(10).AddMinutes(45), sonuc.Veri!.Bitis);
+        Assert.Equal(2, await _db.RandevuDurumGecmisleri.CountAsync(g => g.RandevuId == randevu.Veri.Id));
+    }
+
+    [Fact]
+    public async Task Duzenleme_BaskaRandevuylaCakisirsa_Reddedilir()
+    {
+        var ilk = await RandevuAl(Sahip, _pamukId, _muayeneId, 10);           // 10:00-10:30
+        await RandevuAl(DigerSahip, _karabasId, _muayeneId, 11);             // 11:00-11:30
+
+        var sonuc = await _servis.GuncelleAsync(ilk.Veri!.Id, _hekimId, _pazartesi.AddHours(11).AddMinutes(15), Admin);
+
+        Assert.False(sonuc.Basarili);
+        Assert.Contains("başka bir randevusu", sonuc.Hata);
+    }
+
+    [Fact]
+    public async Task UygunlukKontrolu_HaricRandevuIdIleKendisiniDoluSaymaz()
+    {
+        var randevu = await RandevuAl(Sahip, _pamukId, _muayeneId, 10);
+        var saat = _pazartesi.AddHours(10);
+
+        Assert.NotNull(await _servis.UygunlukKontrolAsync(_hekimId, _muayeneId, saat));
+        Assert.Null(await _servis.UygunlukKontrolAsync(_hekimId, _muayeneId, saat, randevu.Veri!.Id));
+    }
+
+    [Fact]
+    public async Task Duzenleme_SadeceAdminYapabilir()
+    {
+        var randevu = await RandevuAl(Sahip, _pamukId, _muayeneId, 10);
+        var sonuc = await _servis.GuncelleAsync(randevu.Veri!.Id, _hekimId, _pazartesi.AddHours(14), Hekim);
+
+        Assert.False(sonuc.Basarili);
+    }
+
+    // ---------------- Muayene notu ----------------
+
+    // Servis geçmiş saate randevu oluşturmadığı için saati gelmiş onaylı randevuyu doğrudan ekliyoruz
+    private async Task<int> GecmisOnayliRandevuEkleAsync()
+    {
+        var dun = DateTime.Today.AddDays(-1).AddHours(10);
+        var randevu = new Randevu
+        {
+            EvcilHayvanId = _pamukId, VeterinerId = _hekimId, HizmetId = _muayeneId,
+            Baslangic = dun, Bitis = dun.AddMinutes(30), SureDakika = 30, Ucret = 750,
+            Durum = RandevuDurumu.Onaylandi
+        };
+        _db.Randevular.Add(randevu);
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+        return randevu.Id;
+    }
+
+    [Fact]
+    public async Task MuayeneNotu_OnayliRandevuyuTamamlarVeKiloOlcumuEkler()
+    {
+        var id = await GecmisOnayliRandevuEkleAsync();
+
+        var sonuc = await _servis.MuayeneNotuKaydetAsync(id, new MuayeneNotuIstegi("Genel durum iyi", null, 4.5m), Hekim);
+
+        Assert.True(sonuc.Basarili, sonuc.Hata);
+        Assert.Equal(RandevuDurumu.Tamamlandi, sonuc.Veri!.Durum);
+        var olcum = await _db.KiloOlcumleri.SingleAsync(k => k.RandevuId == id);
+        Assert.Equal(4.5m, olcum.Kilo);
+        Assert.Equal(4.5m, (await _db.EvcilHayvanlar.FindAsync(_pamukId))!.Kilo);
+    }
+
+    [Fact]
+    public async Task MuayeneNotu_BaskaHekimVeSahipGiremez()
+    {
+        var id = await GecmisOnayliRandevuEkleAsync();
+        var istek = new MuayeneNotuIstegi("Bulgu", null, null);
+
+        var digerHekim = await _servis.MuayeneNotuKaydetAsync(id, istek, DigerHekim);
+        var sahip = await _servis.MuayeneNotuKaydetAsync(id, istek, Sahip);
+
+        // Randevuyu göremeyen hekime "bulunamadı", görebilen ama yetkisi olmayan sahibe "yetkiniz yok"
+        Assert.Equal("Randevu bulunamadı.", digerHekim.Hata);
+        Assert.Contains("yetkiniz", sahip.Hata);
+    }
+
+    [Fact]
+    public async Task MuayeneNotu_SaatiGelmemisRandevuyaGirilemez()
+    {
+        var randevu = await RandevuAl(Sahip, _pamukId, _muayeneId, 10);
+        await _servis.DurumDegistirAsync(randevu.Veri!.Id, RandevuDurumu.Onaylandi, Hekim);
+
+        var sonuc = await _servis.MuayeneNotuKaydetAsync(randevu.Veri.Id, new MuayeneNotuIstegi("Bulgu", null, null), Hekim);
+
+        Assert.False(sonuc.Basarili);
+        Assert.Contains("Saati gelmemiş", sonuc.Hata);
+    }
+
+    // ---------------- Silme ----------------
+
+    [Fact]
+    public async Task Silme_SadeceReddedilmisVeyaIptalRandevudaOlur()
+    {
+        var randevu = await RandevuAl(Sahip, _pamukId, _muayeneId, 10);
+
+        var bekleyenSilme = await _servis.SilAsync(randevu.Veri!.Id, Admin);
+        await _servis.DurumDegistirAsync(randevu.Veri.Id, RandevuDurumu.IptalEdildi, Sahip);
+        var iptalSilme = await _servis.SilAsync(randevu.Veri.Id, Admin);
+
+        Assert.False(bekleyenSilme.Basarili);
+        Assert.True(iptalSilme.Basarili, iptalSilme.Hata);
+        Assert.False(await _db.Randevular.AnyAsync(r => r.Id == randevu.Veri.Id));
     }
 
     public void Dispose()
