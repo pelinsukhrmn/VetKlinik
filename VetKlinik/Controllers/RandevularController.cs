@@ -12,8 +12,7 @@ using VetKlinik.Services;
 
 namespace VetKlinik.Controllers;
 
-// Üye, veteriner ve admin bu controller'ı ortak kullanır. Kim neyi görebilir sorusunun cevabı
-// RandevuService.ErisilebilirRandevular'da; kim ne yapabilir sorusunun cevabı da yine serviste.
+// Üye, hekim ve admin ortak kullanıyor, yetki kontrolleri RandevuService'te
 [Authorize]
 public class RandevularController : Controller
 {
@@ -26,7 +25,7 @@ public class RandevularController : Controller
         _randevular = randevular;
     }
 
-    // "Randevularım": yaklaşan aktif randevular ve geri kalanlar ayrı tabloda
+    // Randevularım sayfası: yaklaşanlar ve geçmişler ayrı tablolarda
     public async Task<IActionResult> Index()
     {
         var yapan = User.IslemYapanOlarak();
@@ -36,6 +35,7 @@ public class RandevularController : Controller
             .OrderBy(r => r.Baslangic)
             .ToListAsync();
 
+        // Saati gelmemiş, bekleyen ya da onaylı randevu yaklaşan sayılıyor
         bool yaklasanMi(Randevu r) => r.Baslangic >= simdi &&
             r.Durum is RandevuDurumu.Bekliyor or RandevuDurumu.Onaylandi;
 
@@ -53,8 +53,7 @@ public class RandevularController : Controller
         return View();
     }
 
-    // ---------------- Randevu alma ----------------
-
+    // Randevu formu, tarih varsayılan olarak yarın geliyor
     [Authorize(Roles = Roller.Uye)]
     public async Task<IActionResult> Create(int? hayvanId)
     {
@@ -65,6 +64,7 @@ public class RandevularController : Controller
         };
         await SecenekleriDoldurAsync(model);
 
+        // Hiç hayvanı yoksa önce hayvan eklemeye yönlendiriyoruz
         if (model.Hayvanlar.Count == 0)
         {
             TempData["Hata"] = "Randevu alabilmek için önce evcil hayvanınızı ekleyin.";
@@ -87,7 +87,7 @@ public class RandevularController : Controller
                 model.Tarih!.Value.ToDateTime(model.Saat!.Value),
                 model.SahipNotu);
 
-            // Tüm iş kuralları (müsaitlik, izin, çakışma, sahiplik) serviste
+            // Müsaitlik, izin ve çakışma kontrollerini servis yapıyor
             var sonuc = await _randevular.OlusturAsync(istek, User.IslemYapanOlarak());
             if (sonuc.Basarili)
             {
@@ -95,7 +95,7 @@ public class RandevularController : Controller
                 return RedirectToAction(nameof(Details), new { id = sonuc.Veri!.Id });
             }
 
-            // Servisin açıklayıcı mesajı formun üstünde gösterilir, girilen değerler korunur
+            // Servisten gelen hata mesajını formun üstünde gösteriyoruz
             ModelState.AddModelError(string.Empty, sonuc.Hata!);
         }
 
@@ -103,27 +103,26 @@ public class RandevularController : Controller
         return View(model);
     }
 
-    // jQuery: hizmet değişince hekim listesini doldurmak için. GET /Randevular/Hekimler?hizmetId=3
+    // Seçilen hizmete göre hekim listesini JSON olarak dönüyoruz
     public async Task<IActionResult> Hekimler(int hizmetId)
     {
         var hekimler = await HekimSecenekleriAsync(hizmetId);
         return Json(hekimler.Select(h => new { id = h.Value, ad = h.Text }));
     }
 
-    // jQuery: seçilen gün ve hekim için ilk boş saatler (bilgi amaçlı, kullanıcı saati yine kendi girer)
+    // Seçilen gün ve hekim için ilk 12 boş saati öneri olarak veriyoruz
     public async Task<IActionResult> BosSaatler(int hizmetId, int veterinerId, DateOnly tarih)
     {
         var saatler = await _randevular.BosSaatleriGetirAsync(hizmetId, tarih, veterinerId);
         return Json(saatler.Take(12).Select(s => s.Baslangic.ToString("HH:mm")));
     }
 
-    // ---------------- Detay ----------------
-
+    // Randevu detayı, durum geçmişi ve yapılabilecek işlemler
     public async Task<IActionResult> Details(int id)
     {
         var yapan = User.IslemYapanOlarak();
 
-        // Başkasının randevusu sorguda yok: id değiştirilirse 404
+        // Başkasının randevusuysa 404 dönüyoruz
         var r = await DetayliSorgu(yapan)
             .Include(x => x.MuayeneNotu)
             .Include(x => x.DurumGecmisi).ThenInclude(g => g.DegistirenKullanici)
@@ -132,6 +131,7 @@ public class RandevularController : Controller
         if (r is null)
             return NotFound();
 
+        // Hangi düğmelerin görüneceğini servise sorarak belirliyoruz
         return View(new RandevuDetayModel
         {
             Randevu = r,
@@ -149,8 +149,7 @@ public class RandevularController : Controller
         });
     }
 
-    // ---------------- Durum değişiklikleri ----------------
-    // Düğmenin görünmesi yetmez: kurallar POST'ta serviste tekrar kontrol edilir.
+    // Onay, red ve iptal işlemleri; kurallar POST'ta serviste tekrar kontrol ediliyor
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -167,8 +166,7 @@ public class RandevularController : Controller
     public Task<IActionResult> Iptal(int id, string? aciklama, string? donus) =>
         DurumDegistirAsync(id, RandevuDurumu.IptalEdildi, aciklama, donus, "Randevu iptal edildi.");
 
-    // ---------------- Muayene notu ----------------
-
+    // Muayene notu formu, varsa önceki not ve kilo ile açılıyor
     public async Task<IActionResult> MuayeneNotu(int id)
     {
         var yapan = User.IslemYapanOlarak();
@@ -176,8 +174,9 @@ public class RandevularController : Controller
         if (r is null)
             return NotFound();
         if (!_randevular.MuayeneNotuGirebilirMi(r, yapan))
-            return Forbid();   // görebiliyor (örn. hayvan sahibi) ama not giremez
+            return Forbid();   // görebiliyor ama not giremiyor
 
+        // Bu randevuda girilmiş kilo ölçümü varsa forma koyuyoruz
         var olcum = await _db.KiloOlcumleri.AsNoTracking().FirstOrDefaultAsync(k => k.RandevuId == id);
         var model = new MuayeneNotuFormModel
         {
@@ -197,6 +196,7 @@ public class RandevularController : Controller
 
         if (ModelState.IsValid)
         {
+            // Notu servis üzerinden kaydediyoruz
             var sonuc = await _randevular.MuayeneNotuKaydetAsync(id,
                 new MuayeneNotuIstegi(model.Bulgular, model.Tedavi, model.Kilo), yapan);
             if (sonuc.Basarili)
@@ -207,6 +207,7 @@ public class RandevularController : Controller
             ModelState.AddModelError(string.Empty, sonuc.Hata!);
         }
 
+        // Hata varsa formu özet bilgisiyle tekrar gösteriyoruz
         var r = await DetayliSorgu(yapan).FirstOrDefaultAsync(x => x.Id == id);
         if (r is null)
             return NotFound();
@@ -214,8 +215,7 @@ public class RandevularController : Controller
         return View(model);
     }
 
-    // ---------------- Takvim dosyası (.ics) ----------------
-
+    // Onaylı randevu için .ics takvim dosyası indiriliyor
     public async Task<IActionResult> Takvim(int id)
     {
         var yapan = User.IslemYapanOlarak();
@@ -229,6 +229,7 @@ public class RandevularController : Controller
             return RedirectToAction(nameof(Details), new { id });
         }
 
+        // Etkinlik başlığı ve açıklamasını randevu bilgilerinden oluşturuyoruz
         var hekim = TurkceAdlar.HekimAdi(r.Veteriner!.Unvan, r.Veteriner.Kullanici!.Ad, r.Veteriner.Kullanici.Soyad);
         var ics = TakvimDosyasi.Olustur(
             r.Id, r.Baslangic, r.Bitis,
@@ -239,9 +240,7 @@ public class RandevularController : Controller
         return File(Encoding.UTF8.GetBytes(ics), "text/calendar; charset=utf-8", $"randevu-{r.Id}.ics");
     }
 
-    // ---------------- Yardımcılar ----------------
-
-    // Listelerde ve detayda gereken ilişkiler. Her zaman erişim kuralından geçer.
+    // Erişilebilir randevuları ilişkili verileriyle getiren ortak sorgu
     private IQueryable<Randevu> DetayliSorgu(IslemYapan yapan) =>
         _randevular.ErisilebilirRandevular(yapan).AsNoTracking()
             .Include(r => r.Hizmet)
@@ -250,6 +249,7 @@ public class RandevularController : Controller
 
     private RandevuSatiri Satir(Randevu r, IslemYapan yapan) => RandevuSatiri.Olustur(r, _randevular, yapan);
 
+    // Durumu servis üzerinden değiştirip sonucu bildiriyoruz
     private async Task<IActionResult> DurumDegistirAsync(int id, RandevuDurumu yeniDurum, string? aciklama,
         string? donus, string basariMesaji)
     {
@@ -259,17 +259,18 @@ public class RandevularController : Controller
         else
             TempData["Hata"] = sonuc.Hata;
 
-        // Açık yönlendirme (open redirect) olmasın: sadece kendi sitemizin adresine dönülür
+        // Dönüş adresi sadece kendi sitemize aitse kullanılıyor
         if (!string.IsNullOrEmpty(donus) && Url.IsLocalUrl(donus))
             return LocalRedirect(donus);
         return RedirectToAction(nameof(Details), new { id });
     }
 
+    // Formdaki hayvan, hizmet ve hekim listelerini dolduruyoruz
     private async Task SecenekleriDoldurAsync(RandevuFormModel model)
     {
         var kullaniciId = User.IslemYapanOlarak().KullaniciId;
 
-        // Sadece kendi hayvanları listelenir (seçilmiş id başkasınınsa servis zaten reddeder)
+        // Listede sadece kullanıcının kendi hayvanları var
         model.Hayvanlar = await _db.EvcilHayvanlar.AsNoTracking()
             .Where(h => h.SahipId == kullaniciId)
             .OrderBy(h => h.Ad)
@@ -282,13 +283,14 @@ public class RandevularController : Controller
             .Select(h => new HizmetSecenegi(h.Id, h.Ad, h.SureDakika, h.Ucret))
             .ToListAsync();
 
+        // Hizmet seçilmemişse ilkini seçip hekimleri ona göre getiriyoruz
         model.HizmetId ??= model.Hizmetler.FirstOrDefault()?.Id;
         model.Hekimler = model.HizmetId is int hizmetId
             ? await HekimSecenekleriAsync(hizmetId)
             : new List<SelectListItem>();
     }
 
-    // Seçilen hizmeti veren hekimler (uzmanlıklarıyla birlikte)
+    // Seçilen hizmeti veren hekimler, adlarının yanında uzmanlıklarıyla
     private async Task<List<SelectListItem>> HekimSecenekleriAsync(int hizmetId)
     {
         var hekimler = await _db.Veterinerler.AsNoTracking()
@@ -311,6 +313,7 @@ public class RandevularController : Controller
             .ToList();
     }
 
+    // Muayene notu sayfasının üstündeki randevu özeti
     private static void OzetDoldur(MuayeneNotuFormModel model, Randevu r)
     {
         model.RandevuId = r.Id;

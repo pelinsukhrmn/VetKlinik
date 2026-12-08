@@ -1,5 +1,6 @@
 namespace VetKlinik.Models.Enums;
 
+// Randevunun geçebileceği durumlar
 public enum RandevuDurumu
 {
     Bekliyor,

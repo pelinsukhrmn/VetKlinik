@@ -10,6 +10,7 @@
         <form asp-action="Create" method="post" class="kart vk-form-kagidi">
             <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
 
+            @* Hekimin giriş hesabı için e-posta ve şifre *@
             <div class="card mb-3">
                 <div class="card-body">
                     <h2 class="h6">Giriş bilgileri</h2>
@@ -30,6 +31,7 @@
                 </div>
             </div>
 
+            @* Ad, unvan, uzmanlık ve hizmetler ortak formda *@
             <partial name="_Form" model="Model" />
 
             <button type="submit" class="btn btn-primary">Kaydet</button>
@@ -38,6 +40,7 @@
     </div>
 </div>
 
+@* Doğrulama betikleri *@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }

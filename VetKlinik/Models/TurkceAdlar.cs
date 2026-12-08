@@ -11,6 +11,7 @@ public static class TurkceAdlar
         DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday
     };
 
+    // Gün adlarının Türkçesi
     public static string Gun(DayOfWeek gun) => gun switch
     {
         DayOfWeek.Monday => "Pazartesi",
@@ -25,6 +26,7 @@ public static class TurkceAdlar
     // Sıralama için: Pazartesi = 0 ... Pazar = 6
     public static int Sira(DayOfWeek gun) => ((int)gun + 6) % 7;
 
+    // Hayvan türünün ekranda görünen adı
     public static string Tur(HayvanTuru tur) => tur switch
     {
         HayvanTuru.Kedi => "Kedi",
@@ -35,6 +37,7 @@ public static class TurkceAdlar
         HayvanTuru.Surungen => "Sürüngen",
         _ => "Diğer"
     };
+    // Randevu durumunun Türkçe karşılığı
     public static string Durum(RandevuDurumu durum) => durum switch
     {
         RandevuDurumu.Bekliyor => "Onay bekliyor",
@@ -54,8 +57,7 @@ public static class TurkceAdlar
         _ => "secondary"
     };
 
-    // "Dr. Vet. Hek. Mehmet Demir". LINQ sorgusunun en son Select'inde de kullanılabilir
-    // (EF Core son projeksiyondaki C# metotlarını veritabanından veri geldikten sonra çalıştırır).
+    // Unvan, ad ve soyadı birleştirip hekim adını oluşturuyor
     public static string HekimAdi(string? unvan, string ad, string soyad) =>
         $"{unvan} {ad} {soyad}".Trim();
 
@@ -63,6 +65,7 @@ public static class TurkceAdlar
     public static string Yas(DateOnly dogumTarihi)
     {
         var bugun = DateOnly.FromDateTime(DateTime.Today);
+        // Doğum tarihinden bugüne kaç tam ay geçtiğini hesaplıyoruz
         var ay = (bugun.Year - dogumTarihi.Year) * 12 + bugun.Month - dogumTarihi.Month
                  - (bugun.Day < dogumTarihi.Day ? 1 : 0);
 

@@ -3,7 +3,7 @@ using VetKlinik.Models.Entities;
 
 namespace VetKlinik.Services;
 
-// Sıralama bu sıraya göre yapılır: önce gecikmişler, en sonda eski dozlar
+// Listede önce gecikmişler, en sonda eski dozlar görünecek şekilde sıralı
 public enum AsiDurumu
 {
     Gecikmis,
@@ -13,6 +13,7 @@ public enum AsiDurumu
     Yenilendi
 }
 
+// Aşı listesinde gösterilen bir satır
 public record AsiSatiri(
     int Id,
     string AsiAdi,
@@ -22,11 +23,10 @@ public record AsiSatiri(
     AsiDurumu Durum,
     int? KalanGun);
 
-// Aşı kayıtlarından "hangi aşı gecikti, hangisi yaklaşıyor" sonucunu çıkarır.
-// Veritabanına ve HTTP'ye dokunmayan saf bir fonksiyondur: MVC sayfası, REST API ve MCP aracı
-// aynı sonucu buradan alır, birim testiyle de kolayca denenir.
+// Aşı kayıtlarından gecikmiş ve yaklaşan aşıları hesaplayan yardımcı sınıf
 public static class AsiTakvimi
 {
+    // 30 gün içinde olan aşıları yaklaşıyor sayıyoruz
     public const int YaklasmaSiniriGun = 30;
 
     private static readonly CultureInfo Turkce = new("tr-TR");
@@ -35,7 +35,7 @@ public static class AsiTakvimi
     {
         var sonuc = new List<AsiSatiri>();
 
-        // "Kuduz" ve "KUDUZ" aynı aşıdır. Türkçe küçük harf: "I" -> "ı", "İ" -> "i"
+        // Aşı adını Türkçe küçük harfe çevirip aynı aşıları grupluyoruz
         foreach (var grup in kayitlar.GroupBy(a => a.AsiAdi.Trim().ToLower(Turkce)))
         {
             var sirali = grup
@@ -43,11 +43,12 @@ public static class AsiTakvimi
                 .ThenByDescending(a => a.Id)
                 .ToList();
 
-            // Bir aşının sadece en son dozu değerlendirilir; öncekiler yenilenmiş sayılır
+            // Sadece en son doz değerlendiriliyor, öncekiler yenilendi sayılıyor
             sonuc.Add(SatirOlustur(sirali[0], bugun));
             sonuc.AddRange(sirali.Skip(1).Select(a => Satir(a, AsiDurumu.Yenilendi, null)));
         }
 
+        // Durum, kalan gün ve tarihe göre sıralıyoruz
         return sonuc
             .OrderBy(s => s.Durum)
             .ThenBy(s => s.KalanGun ?? int.MaxValue)
@@ -55,7 +56,7 @@ public static class AsiTakvimi
             .ToList();
     }
 
-    // Sayfada, API'de ve MCP cevabında aynı cümle kullanılsın diye
+    // Sayfa, API ve MCP'de aynı açıklama metni çıksın diye burada
     public static string Aciklama(AsiSatiri s) => s.Durum switch
     {
         AsiDurumu.Gecikmis => $"{-s.KalanGun} gün gecikti",
@@ -66,6 +67,7 @@ public static class AsiTakvimi
         _ => "Yenilendi"
     };
 
+    // Sonraki doz tarihine kalan güne göre durumu belirliyoruz
     private static AsiSatiri SatirOlustur(AsiKaydi a, DateOnly bugun)
     {
         if (a.SonrakiDozTarihi is not DateOnly sonraki)
@@ -79,6 +81,7 @@ public static class AsiTakvimi
         return Satir(a, durum, kalan);
     }
 
+    // Kayıttan satır nesnesi oluşturuyor
     private static AsiSatiri Satir(AsiKaydi a, AsiDurumu durum, int? kalanGun) =>
         new(a.Id, a.AsiAdi, a.YapilmaTarihi, a.SonrakiDozTarihi, a.Notlar, durum, kalanGun);
 }

@@ -1,11 +1,11 @@
 @model RandevuSatiri
 @{
-    // Onay, red, not girme ve silme düğmeleri: tablo, kart ve ajanda görünümleri aynı partial'ı kullanır.
-    // Düğmeler sadece servis "yapabilir" derse görünür; asıl kontrol POST'ta serviste yapılır.
+    // Tablo, kart ve ajandanın ortak işlem butonları, asıl yetki kontrolü serviste
     var islem = ViewData["Islem"] as bool? ?? false;
-    // İşlemden sonra kullanıcı bulunduğu listeye (filtreleriyle) geri dönsün
+    // İşlemden sonra aynı listeye filtreleriyle geri dönmek için adresi tutuyoruz
     var donus = Context.Request.Path + Context.Request.QueryString;
 }
+@* Bekleyen randevu için onayla ve reddet *@
 @if (islem && Model.Onaylanabilir)
 {
     <form asp-area="" asp-controller="Randevular" asp-action="Onayla" asp-route-id="@Model.Id"
@@ -19,6 +19,7 @@
         Reddet
     </button>
 }
+@* Muayene notu butonu, tamamlanmışsa düzenleme olarak çıkıyor *@
 @if (islem && Model.NotGirilebilir)
 {
     <a asp-area="" asp-controller="Randevular" asp-action="MuayeneNotu" asp-route-id="@Model.Id"
@@ -28,6 +29,7 @@
 }
 <a asp-area="" asp-controller="Randevular" asp-action="Details" asp-route-id="@Model.Id"
    class="btn btn-sm btn-outline-primary">Ayrıntı</a>
+@* Silme admin area'sındaki action'a gidiyor *@
 @if (islem && Model.Silinebilir)
 {
     <form asp-area="Admin" asp-controller="Randevular" asp-action="Delete" asp-route-id="@Model.Id"

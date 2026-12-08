@@ -3,6 +3,7 @@
     ViewData["Title"] = Model.AdSoyad;
 }
 
+@* Hekim adı ve düzenleme düğmesi *@
 <div class="d-flex justify-content-between align-items-start mb-3">
     <div>
         <h1 class="h3 mb-1">@Model.Unvan @Model.AdSoyad</h1>
@@ -11,14 +12,16 @@
     <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Bilgileri düzenle</a>
 </div>
 
+@* Uzmanlık ve hizmetler virgülle listeleniyor *@
 <p class="mb-1"><strong>Uzmanlık:</strong> @(Model.Uzmanliklar.Count == 0 ? "-" : string.Join(", ", Model.Uzmanliklar))</p>
 <p class="mb-4"><strong>Hizmetler:</strong> @(Model.Hizmetler.Count == 0 ? "-" : string.Join(", ", Model.Hizmetler))</p>
 
 <div class="row g-4">
-    <!-- Haftalık çalışma saatleri -->
+    @* Haftalık çalışma saatleri *@
     <div class="col-lg-6">
         <h2 class="h5">Haftalık çalışma saatleri</h2>
 
+        @* Hiç saat yoksa uyarı veriyoruz *@
         @if (Model.Musaitlikler.Count == 0)
         {
             <p class="text-muted">Çalışma saati tanımlanmamış. Bu hekime randevu alınamaz.</p>
@@ -33,6 +36,7 @@
                             <td>@TurkceAdlar.Gun(m.Gun)</td>
                             <td>@m.BaslangicSaati.ToString("HH:mm") - @m.BitisSaati.ToString("HH:mm")</td>
                             <td class="text-end">
+                                @* O saati silen küçük form *@
                                 <form asp-action="MusaitlikSil" asp-route-id="@Model.Id" method="post" class="d-inline">
                                     <input type="hidden" name="musaitlikId" value="@m.Id" />
                                     <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
@@ -44,6 +48,7 @@
             </table>
         }
 
+        @* Yeni çalışma saati ekleme formu *@
         <form asp-action="MusaitlikEkle" asp-route-id="@Model.Id" method="post" class="row g-2 align-items-end">
             <div class="col-sm-4">
                 <label asp-for="YeniMusaitlik.Gun" class="form-label small"></label>
@@ -68,10 +73,11 @@
         </form>
     </div>
 
-    <!-- İzinler -->
+    @* İzinler *@
     <div class="col-lg-6">
         <h2 class="h5">İzinler</h2>
 
+        @* İzin yoksa kısa bir mesaj *@
         @if (Model.Izinler.Count == 0)
         {
             <p class="text-muted">Planlanmış izin yok.</p>
@@ -85,6 +91,7 @@
                         <tr>
                             <td>
                                 @i.BaslangicTarihi.ToString("dd.MM.yyyy")
+                                @* Tek günlük izinde bitiş tarihini yazmıyoruz *@
                                 @if (i.BitisTarihi != i.BaslangicTarihi)
                                 {
                                     <text> - @i.BitisTarihi.ToString("dd.MM.yyyy")</text>
@@ -92,6 +99,7 @@
                             </td>
                             <td class="text-muted">@i.Aciklama</td>
                             <td class="text-end">
+                                @* İzni silme formu *@
                                 <form asp-action="IzinSil" asp-route-id="@Model.Id" method="post" class="d-inline">
                                     <input type="hidden" name="izinId" value="@i.Id" />
                                     <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
@@ -103,6 +111,7 @@
             </table>
         }
 
+        @* Yeni izin ekleme formu *@
         <form asp-action="IzinEkle" asp-route-id="@Model.Id" method="post" class="row g-2 align-items-end">
             <div class="col-sm-4">
                 <label asp-for="YeniIzin.BaslangicTarihi" class="form-label small"></label>
@@ -123,6 +132,7 @@
     </div>
 </div>
 
+@* Hekim listesine dönüş linki *@
 <a asp-action="Index" class="btn btn-link mt-4 px-0">&larr; Hekim listesine dön</a>
 
 @section Scripts {

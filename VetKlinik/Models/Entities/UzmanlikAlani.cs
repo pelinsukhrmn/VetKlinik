@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VetKlinik.Models.Entities;
 
+// Hekimlerin uzmanlık alanları, bir hekimin birden çok alanı olabilir
 public class UzmanlikAlani
 {
     public int Id { get; set; }

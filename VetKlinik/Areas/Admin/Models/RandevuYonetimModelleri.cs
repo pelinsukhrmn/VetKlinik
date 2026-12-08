@@ -6,7 +6,7 @@ using VetKlinik.Models.ViewModels;
 
 namespace VetKlinik.Areas.Admin.Models;
 
-// Liste sayfasının filtreleri adres çubuğundan gelir (?Durum=Bekliyor&VeterinerId=2...)
+// Liste filtreleri adres çubuğundaki sorgu parametrelerinden geliyor
 public class RandevuFiltreModel
 {
     [Display(Name = "Durum")]
@@ -22,6 +22,7 @@ public class RandevuFiltreModel
     public DateOnly? Bitis { get; set; }
 }
 
+// Admin randevu listesi sayfasının modeli
 public class RandevuYonetimModel
 {
     public RandevuFiltreModel Filtre { get; set; } = new();
@@ -29,10 +30,12 @@ public class RandevuYonetimModel
     public RandevuTabloModel Tablo { get; set; } = new();
 }
 
+// Admin'in randevunun hekimini ve saatini değiştirdiği form
 public class RandevuDuzenleModel
 {
     public int Id { get; set; }
 
+    // Hekim, tarih ve saat zorunlu
     [Required(ErrorMessage = "Hekim seçin.")]
     [Display(Name = "Hekim")]
     public int? VeterinerId { get; set; }
@@ -45,7 +48,7 @@ public class RandevuDuzenleModel
     [Display(Name = "Saat")]
     public TimeOnly? Saat { get; set; }
 
-    // Sadece bilgi
+    // Bunlar sadece ekranda gösteriliyor, doğrulanmıyor
     [ValidateNever] public string Ozet { get; set; } = string.Empty;
     [ValidateNever] public string MevcutZaman { get; set; } = string.Empty;
     [ValidateNever] public List<SelectListItem> Hekimler { get; set; } = new();

@@ -1,12 +1,11 @@
-// GelecekTarihOlamaz attribute'unun istemci tarafı.
-// Sunucu input'a data-val-gelecektarih="mesaj" ve data-val-gelecektarih-bugun="2026-12-06" yazar.
+// GelecekTarihOlamaz attribute'unun istemci tarafı karşılığı
 (function ($) {
-    // type="date" input'unun değeri her zaman yyyy-MM-dd biçimindedir;
-    // bu biçimde metin karşılaştırması tarih karşılaştırmasıyla aynı sonucu verir.
+    // yyyy-MM-dd biçiminde metin karşılaştırması tarih karşılaştırması gibi çalışıyor
     $.validator.addMethod('gelecektarih', function (value, element, bugun) {
         return this.optional(element) || value <= bugun;
     });
 
+    // Sunucunun yazdığı data-val-gelecektarih özniteliklerini kurala bağlıyoruz
     $.validator.unobtrusive.adapters.add('gelecektarih', ['bugun'], function (options) {
         options.rules['gelecektarih'] = options.params.bugun;
         options.messages['gelecektarih'] = options.message;

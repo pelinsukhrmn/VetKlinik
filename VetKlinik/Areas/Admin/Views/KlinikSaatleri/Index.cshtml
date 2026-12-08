@@ -6,6 +6,7 @@
 <h1 class="h3 mb-1">Klinik Çalışma Saatleri</h1>
 <p class="text-muted mb-3">Randevular sadece klinik açıkken ve hekimin çalışma saatleri içinde alınabilir.</p>
 
+@* Haftalık saat tablosu tek formla kaydediliyor *@
 <form asp-action="Index" method="post" style="max-width: 40rem;">
     <div asp-validation-summary="All" class="text-danger mb-2"></div>
 
@@ -19,11 +20,13 @@
             </tr>
         </thead>
         <tbody>
+            @* Her gün için açılış, kapanış ve kapalı bilgisi *@
             @for (var i = 0; i < Model.Satirlar.Count; i++)
             {
                 <tr>
                     <td>
                         @TurkceAdlar.Gun(Model.Satirlar[i].Gun)
+                        @* Gün bilgisi gizli alanla geri gönderiliyor *@
                         <input type="hidden" asp-for="Satirlar[i].Gun" />
                     </td>
                     <td><input asp-for="Satirlar[i].AcilisSaati" type="time" asp-format="{0:HH:mm}" class="form-control" /></td>
@@ -39,6 +42,7 @@
     <button type="submit" class="btn btn-primary">Kaydet</button>
 </form>
 
+@* Doğrulama betikleri *@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }

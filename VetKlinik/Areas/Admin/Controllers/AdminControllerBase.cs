@@ -4,13 +4,12 @@ using VetKlinik.Models;
 
 namespace VetKlinik.Areas.Admin.Controllers;
 
-// Bütün admin controller'ları bu sınıftan türer.
-// Area ve yetki işaretleri burada bir kez yazılır; yeni bir admin sayfasında yetkiyi unutmak mümkün olmaz.
+// Admin controller'ları area ve yetki ayarını bu ortak sınıftan alıyor
 [Area("Admin")]
 [Authorize(Roles = Roller.Admin)]
 public abstract class AdminControllerBase : Controller
 {
-    // Formda birden fazla hata olabilir; bildirimde ilkini gösteriyoruz
+    // Formdaki hatalardan ilkini bildirimde göstermek için alıyoruz
     protected string IlkHata() =>
         ModelState.Values
             .SelectMany(v => v.Errors)

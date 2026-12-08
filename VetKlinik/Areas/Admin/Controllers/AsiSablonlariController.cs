@@ -15,6 +15,7 @@ public class AsiSablonlariController : AdminControllerBase
         _db = db;
     }
 
+    // Şablonları türe ve ada göre sıralayıp kullanım sayılarıyla listeliyoruz
     public async Task<IActionResult> Index()
     {
         var model = new AsiSablonuSayfaModel
@@ -32,6 +33,7 @@ public class AsiSablonlariController : AdminControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind(Prefix = "Yeni")] AsiSablonuFormModel model)
     {
+        // Form hatalıysa ilk hatayı bildirip listeye geri dönüyoruz
         await BenzersizMiKontrolEt(model);
         if (!ModelState.IsValid)
         {
@@ -48,6 +50,7 @@ public class AsiSablonlariController : AdminControllerBase
         return RedirectToAction(nameof(Index));
     }
 
+    // Düzenleme formunu mevcut şablon bilgileriyle dolduruyoruz
     public async Task<IActionResult> Edit(int id)
     {
         var s = await _db.AsiSablonlari.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
@@ -73,6 +76,7 @@ public class AsiSablonlariController : AdminControllerBase
         if (s is null)
             return NotFound();
 
+        // Id'yi adresten alıp aynı ad kontrolünü yapıyoruz
         model.Id = id;
         await BenzersizMiKontrolEt(model);
         if (!ModelState.IsValid)
@@ -93,7 +97,7 @@ public class AsiSablonlariController : AdminControllerBase
         if (s is null)
             return NotFound();
 
-        // Aşı kayıtları silinmez; SetNull ile sadece şablon bağlantıları boşaltılır
+        // Şablon silinince aşı kayıtları kalıyor, sadece bağlantıları boşalıyor
         _db.AsiSablonlari.Remove(s);
         await _db.SaveChangesAsync();
 
@@ -101,6 +105,7 @@ public class AsiSablonlariController : AdminControllerBase
         return RedirectToAction(nameof(Index));
     }
 
+    // Aynı türde aynı adla ikinci bir şablon açılmasını engelliyoruz
     private async Task BenzersizMiKontrolEt(AsiSablonuFormModel model)
     {
         if (string.IsNullOrWhiteSpace(model.AsiAdi))
@@ -111,6 +116,7 @@ public class AsiSablonlariController : AdminControllerBase
             ModelState.AddModelError(nameof(model.AsiAdi), "Bu tür için aynı adla bir şablon zaten var.");
     }
 
+    // Form alanlarını boşlukları kırparak entity'ye kopyalıyoruz
     private static void FormuEntityeAktar(AsiSablonuFormModel model, AsiSablonu s)
     {
         s.AsiAdi = model.AsiAdi.Trim();

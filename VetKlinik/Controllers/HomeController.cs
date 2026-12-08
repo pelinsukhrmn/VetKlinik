@@ -27,6 +27,7 @@ public class HomeController : Controller
                 .Select(h => new AnaSayfaHizmet(h.Ad, h.Aciklama, h.SureDakika, h.Ucret))
                 .ToListAsync(),
 
+            // Hekimleri uzmanlıklarıyla birlikte ada göre sıralıyoruz
             Hekimler = (await _db.Veterinerler.AsNoTracking()
                     .Include(v => v.Kullanici)
                     .Include(v => v.Uzmanliklar)
@@ -37,6 +38,7 @@ public class HomeController : Controller
                 .OrderBy(h => h.AdSoyad)
                 .ToList(),
 
+            // Çalışma saatleri haftanın gün sırasıyla geliyor
             Saatler = (await _db.KlinikCalismaSaatleri.AsNoTracking().ToListAsync())
                 .OrderBy(s => TurkceAdlar.Sira(s.Gun))
                 .Select(s => new AnaSayfaSaat(s.Gun, s.AcilisSaati, s.KapanisSaati, s.KapaliMi))
@@ -46,7 +48,7 @@ public class HomeController : Controller
         return View(model);
     }
 
-    // Beklenmeyen hata (UseExceptionHandler buraya yönlendirir)
+    // Beklenmeyen hatalarda gösterilen sayfa
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()
     {

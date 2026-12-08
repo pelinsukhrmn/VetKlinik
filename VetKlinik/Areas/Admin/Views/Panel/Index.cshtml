@@ -1,6 +1,7 @@
 @model PanelOzetModel
 @{
     ViewData["Title"] = "Yönetim Paneli";
+    // Paneldeki dört sayaç kutusunun başlık, sayı, ikon ve linkleri
     var kutucuklar = new[]
     {
         new { Baslik = "Onay bekleyen randevu", Sayi = Model.BekleyenRandevu, Ikon = "saat", Renk = "sari",
@@ -14,6 +15,7 @@
     };
 }
 
+@* Sayfa başlığı ve bugünün tarihi *@
 <div class="vk-admin-baslik">
     <div>
         <h1>Yönetim Paneli</h1>
@@ -22,10 +24,11 @@
 </div>
 
 <div class="row g-3">
+    @* Sayaç kutucukları *@
     @foreach (var k in kutucuklar)
     {
         <div class="col-sm-6 col-xxl-3">
-            @* Kutucuğun tamamı tıklanabilir: ilgili listeye (filtreli) gider *@
+            @* Kutuya tıklayınca filtreli listeye gidiyor *@
             <a href="@k.Link" class="vk-sayac vk-sayac-@k.Renk">
                 <span class="vk-sayac-ikon"><partial name="_Ikon" model="k.Ikon" /></span>
                 <span>
@@ -37,6 +40,7 @@
     }
 </div>
 
+@* Hızlı işlem kısayolları *@
 <div class="row g-3 mt-1">
     <div class="col-md-6">
         <div class="vk-admin-kutu h-100">
@@ -49,6 +53,7 @@
             </div>
         </div>
     </div>
+    @* Rapor için kullanılan API adresi *@
     <div class="col-md-6">
         <div class="vk-admin-kutu h-100">
             <h2 class="h6">Raporlar</h2>

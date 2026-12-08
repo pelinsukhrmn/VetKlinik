@@ -11,8 +11,7 @@ using VetKlinik.Services;
 
 namespace VetKlinik.Areas.Admin.Controllers;
 
-// Admin randevu yönetimi. Onay/red ve detay sayfası ortak RandevularController'da (area'sız);
-// burada tüm randevuların listesi, tarih/hekim değiştirme ve silme var.
+// Admin tarafında randevu listesi, tarih/hekim değiştirme ve silme işlemleri
 public class RandevularController : AdminControllerBase
 {
     private readonly ApplicationDbContext _db;
@@ -28,7 +27,7 @@ public class RandevularController : AdminControllerBase
     {
         var yapan = User.IslemYapanOlarak();
 
-        // LINQ: her filtre doluysa sorguya bir Where daha eklenir; SQL'e tek sorgu olarak çevrilir
+        // Dolu olan her filtre sorguya ayrı bir Where olarak ekleniyor
         var sorgu = _randevular.ErisilebilirRandevular(yapan).AsNoTracking();
 
         if (filtre.Durum is RandevuDurumu durum)
@@ -45,11 +44,12 @@ public class RandevularController : AdminControllerBase
 
         if (filtre.Bitis is DateOnly bit)
         {
-            // Bitiş günü dahil: ertesi günün 00:00'ından önce başlayanlar
+            // Bitiş gününü de dahil etmek için ertesi günün başına kadar alıyoruz
             var bitZaman = bit.AddDays(1).ToDateTime(TimeOnly.MinValue);
             sorgu = sorgu.Where(r => r.Baslangic < bitZaman);
         }
 
+        // En yeni 300 randevuyu ilişkili verileriyle çekiyoruz
         var liste = await sorgu
             .Include(r => r.Hizmet)
             .Include(r => r.Veteriner).ThenInclude(v => v!.Kullanici)
@@ -58,6 +58,7 @@ public class RandevularController : AdminControllerBase
             .Take(300)
             .ToListAsync();
 
+        // Tablo sahip ve işlem sütunlarıyla birlikte gösteriliyor
         var model = new RandevuYonetimModel
         {
             Filtre = filtre,
@@ -79,12 +80,14 @@ public class RandevularController : AdminControllerBase
         if (r is null)
             return NotFound();
 
+        // İptal edilmiş ya da tamamlanmış randevu düzenlenemiyor
         if (r.Durum is not (RandevuDurumu.Bekliyor or RandevuDurumu.Onaylandi))
         {
             TempData["Hata"] = "Sadece onay bekleyen veya onaylanmış randevular düzenlenebilir.";
             return RedirectToAction("Details", "Randevular", new { area = "", id });
         }
 
+        // Formu randevunun mevcut hekim, tarih ve saatiyle açıyoruz
         var model = new RandevuDuzenleModel
         {
             Id = r.Id,
@@ -107,7 +110,7 @@ public class RandevularController : AdminControllerBase
         model.Id = id;
         if (ModelState.IsValid)
         {
-            // Çakışma, müsaitlik, izin kuralları serviste; randevunun kendi eski saati hesaba katılmaz
+            // Çakışma ve müsaitlik kontrollerini servis yapıyor
             var sonuc = await _randevular.GuncelleAsync(id, model.VeterinerId!.Value,
                 model.Tarih!.Value.ToDateTime(model.Saat!.Value), User.IslemYapanOlarak());
             if (sonuc.Basarili)
@@ -126,6 +129,7 @@ public class RandevularController : AdminControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
     {
+        // Silme işlemini servise bırakıp sonucu bildiriyoruz
         var sonuc = await _randevular.SilAsync(id, User.IslemYapanOlarak());
         if (sonuc.Basarili)
             TempData["Basari"] = "Randevu kaydı silindi.";
@@ -135,8 +139,7 @@ public class RandevularController : AdminControllerBase
         return RedirectToAction(nameof(Index));
     }
 
-    // ---------------- Yardımcılar ----------------
-
+    // Randevuyu hizmet, hayvan ve hekim bilgileriyle getiriyoruz
     private Task<Randevu?> DetayliGetirAsync(int id) =>
         _db.Randevular.AsNoTracking()
             .Include(r => r.Hizmet)
@@ -144,16 +147,18 @@ public class RandevularController : AdminControllerBase
             .Include(r => r.Veteriner).ThenInclude(v => v!.Kullanici)
             .FirstOrDefaultAsync(r => r.Id == id);
 
+    // Düzenleme sayfasındaki özet metni ve hekim listesini dolduruyoruz
     private async Task SayfaBilgileriniDoldurAsync(RandevuDuzenleModel model, Randevu r)
     {
         model.Ozet = $"{r.EvcilHayvan!.Ad} ({r.EvcilHayvan.Sahip!.Ad} {r.EvcilHayvan.Sahip.Soyad}) - " +
                      $"{r.Hizmet!.Ad}, {r.SureDakika} dk";
         model.MevcutZaman = $"{r.Baslangic:dd.MM.yyyy HH:mm} - " +
                             TurkceAdlar.HekimAdi(r.Veteriner!.Unvan, r.Veteriner.Kullanici!.Ad, r.Veteriner.Kullanici.Soyad);
-        // Sadece bu randevunun hizmetini veren hekimler
+        // Listede sadece bu hizmeti veren hekimler çıkıyor
         model.Hekimler = await HekimSecenekleriAsync(r.HizmetId);
     }
 
+    // Hizmet verilmişse ona göre süzülen hekim açılır listesi
     private async Task<List<SelectListItem>> HekimSecenekleriAsync(int? hizmetId)
     {
         var hekimler = await _db.Veterinerler.AsNoTracking()

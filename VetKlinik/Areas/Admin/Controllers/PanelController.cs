@@ -17,9 +17,11 @@ public class PanelController : AdminControllerBase
 
     public async Task<IActionResult> Index()
     {
+        // Bugünün başı ve yarının başı arasını sayım için kullanıyoruz
         var bugun = DateTime.Today;
         var yarin = bugun.AddDays(1);
 
+        // Paneldeki özet kartlarının sayıları
         var model = new PanelOzetModel
         {
             BekleyenRandevu = await _db.Randevular.CountAsync(r => r.Durum == RandevuDurumu.Bekliyor),

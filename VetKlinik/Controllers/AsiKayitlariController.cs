@@ -8,8 +8,7 @@ using VetKlinik.Services;
 
 namespace VetKlinik.Controllers;
 
-// Aşı kayıtları her zaman bir hayvana bağlıdır. Hayvana erişim kuralı EvcilHayvanService'te:
-// göremediği hayvan -> 404, görüp aşı giremediği hayvan -> 403.
+// Aşı kayıtları hayvana bağlı, erişimi hayvan servisi üzerinden kontrol ediyoruz
 [Authorize]
 public class AsiKayitlariController : Controller
 {
@@ -22,7 +21,7 @@ public class AsiKayitlariController : Controller
         _hayvanlar = hayvanlar;
     }
 
-    // GET /AsiKayitlari/Create?hayvanId=5
+    // Yeni aşı formu, yapılma tarihi bugün olarak açılıyor
     public async Task<IActionResult> Create(int hayvanId)
     {
         var (hayvan, sonuc) = await HayvanGetirAsync(hayvanId);
@@ -32,7 +31,7 @@ public class AsiKayitlariController : Controller
         var model = new AsiKaydiFormModel { YapilmaTarihi = DateOnly.FromDateTime(DateTime.Today) };
         await SayfaBilgileriniDoldurAsync(model, hayvan, mevcutSablonId: null);
 
-        // Varsayılan olarak listedeki ilk şablon seçili gelsin
+        // Listedeki ilk şablon seçili geliyor
         model.AsiSablonuId = model.Sablonlar.FirstOrDefault()?.Id;
         return View(model);
     }
@@ -45,6 +44,7 @@ public class AsiKayitlariController : Controller
         if (hayvan is null)
             return sonuc!;
 
+        // Kurallara uymuyorsa formu hatalarla geri gösteriyoruz
         var sablon = await KontrolEtAsync(model, hayvan, mevcutSablonId: null);
         if (!ModelState.IsValid)
         {
@@ -52,6 +52,7 @@ public class AsiKayitlariController : Controller
             return View(model);
         }
 
+        // Kaydı hayvana bağlayıp ekliyoruz
         var kayit = new AsiKaydi { EvcilHayvanId = hayvan.Id };
         FormuEntityeAktar(model, kayit, sablon);
         _db.AsiKayitlari.Add(kayit);
@@ -61,6 +62,7 @@ public class AsiKayitlariController : Controller
         return RedirectToAction("Details", "EvcilHayvanlar", new { id = hayvan.Id });
     }
 
+    // Düzenleme formu mevcut kaydın bilgileriyle açılıyor
     public async Task<IActionResult> Edit(int id)
     {
         var (kayit, hayvan, sonuc) = await KayitGetirAsync(id);
@@ -88,6 +90,7 @@ public class AsiKayitlariController : Controller
         if (kayit is null)
             return sonuc!;
 
+        // Kayıt pasif bir şablona bağlıysa o şablon da geçerli sayılıyor
         model.Id = id;
         var sablon = await KontrolEtAsync(model, hayvan!, kayit.AsiSablonuId);
         if (!ModelState.IsValid)
@@ -111,6 +114,7 @@ public class AsiKayitlariController : Controller
         if (kayit is null)
             return sonuc!;
 
+        // Kaydı silip hayvanın detay sayfasına dönüyoruz
         _db.AsiKayitlari.Remove(kayit);
         await _db.SaveChangesAsync();
 
@@ -118,8 +122,7 @@ public class AsiKayitlariController : Controller
         return RedirectToAction("Details", "EvcilHayvanlar", new { id = hayvan!.Id });
     }
 
-    // ---------------- Yardımcılar ----------------
-
+    // Hayvanı göremiyorsa 404, aşı giremiyorsa 403 dönüyoruz
     private async Task<(EvcilHayvan? Hayvan, IActionResult? Sonuc)> HayvanGetirAsync(int hayvanId)
     {
         var yapan = User.IslemYapanOlarak();
@@ -134,8 +137,7 @@ public class AsiKayitlariController : Controller
         return (hayvan, null);
     }
 
-    // Kayıt id'si adres çubuğunda değiştirilirse: önce kaydın hayvanı bulunur, sonra o hayvana
-    // erişim aynı kuralla kontrol edilir. Başkasının aşı kaydı için de 404 döner.
+    // Kaydı bulup ait olduğu hayvana erişim kontrolünü yapıyoruz
     private async Task<(AsiKaydi? Kayit, EvcilHayvan? Hayvan, IActionResult? Sonuc)> KayitGetirAsync(int id)
     {
         var kayit = await _db.AsiKayitlari.FirstOrDefaultAsync(a => a.Id == id);
@@ -146,15 +148,14 @@ public class AsiKayitlariController : Controller
         return hayvan is null ? (null, null, sonuc) : (kayit, hayvan, null);
     }
 
-    // Sunucu tarafı kuralları. Geçerliyse seçilen şablonu (veya null) döndürür.
+    // Sunucu tarafı kontroller, geçerliyse seçilen şablonu döndürüyor
     private async Task<AsiSablonu?> KontrolEtAsync(AsiKaydiFormModel model, EvcilHayvan hayvan, int? mevcutSablonId)
     {
         AsiSablonu? sablon = null;
 
         if (model.AsiSablonuId is int sablonId)
         {
-            // Şablon hayvanın türüne ait ve aktif olmalı. Düzenlemede, kayıt zaten pasif bir
-            // şablona bağlıysa o şablon korunabilir.
+            // Şablon hayvanın türüne ait ve aktif olmalı
             sablon = await _db.AsiSablonlari.AsNoTracking().FirstOrDefaultAsync(s =>
                 s.Id == sablonId && s.Tur == hayvan.Tur && (s.AktifMi || s.Id == mevcutSablonId));
             if (sablon is null)
@@ -167,7 +168,7 @@ public class AsiKayitlariController : Controller
 
         if (model.YapilmaTarihi is DateOnly yapilma)
         {
-            // "Gelecekte olamaz" kuralı form modelindeki [GelecekTarihOlamaz] attribute'unda
+            // Aşı tarihi doğumdan önce, sonraki doz da aşıdan önce olamaz
             if (yapilma < hayvan.DogumTarihi)
                 ModelState.AddModelError(nameof(model.YapilmaTarihi),
                     $"Aşı tarihi, hayvanın doğum tarihinden ({hayvan.DogumTarihi:dd.MM.yyyy}) önce olamaz.");
@@ -184,19 +185,19 @@ public class AsiKayitlariController : Controller
     {
         var yapilma = model.YapilmaTarihi!.Value;
 
-        // Şablon seçildiyse ad şablondan gelir (formdan gelen ad dikkate alınmaz)
+        // Şablon seçildiyse aşı adını şablondan alıyoruz
         kayit.AsiSablonuId = sablon?.Id;
         kayit.AsiAdi = sablon?.AsiAdi ?? model.AsiAdi!.Trim();
         kayit.YapilmaTarihi = yapilma;
 
-        // Sonraki doz boş bırakıldıysa şablonun tekrar aralığından sunucuda hesaplanır.
-        // JavaScript de öneri yapıyor ama kapalıysa veya atlatılırsa sonuç yine doğru olsun.
+        // Sonraki doz boşsa şablonun tekrar aralığından hesaplıyoruz
         kayit.SonrakiDozTarihi = model.SonrakiDozTarihi
             ?? (sablon?.TekrarAraligiGun is int gun ? yapilma.AddDays(gun) : null);
 
         kayit.Notlar = string.IsNullOrWhiteSpace(model.Notlar) ? null : model.Notlar.Trim();
     }
 
+    // Formdaki şablon listesi hayvanın türüne göre doluyor
     private async Task SayfaBilgileriniDoldurAsync(AsiKaydiFormModel model, EvcilHayvan hayvan, int? mevcutSablonId)
     {
         model.EvcilHayvanId = hayvan.Id;

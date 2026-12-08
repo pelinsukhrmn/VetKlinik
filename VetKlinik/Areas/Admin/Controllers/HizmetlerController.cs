@@ -15,6 +15,7 @@ public class HizmetlerController : AdminControllerBase
         _db = db;
     }
 
+    // Önce aktif hizmetler gelecek şekilde listeyi hazırlıyoruz
     public async Task<IActionResult> Index()
     {
         var hizmetler = await _db.Hizmetler.AsNoTracking()
@@ -39,6 +40,7 @@ public class HizmetlerController : AdminControllerBase
         if (!ModelState.IsValid)
             return View(model);
 
+        // Yeni hizmeti oluşturup kaydediyoruz
         var hizmet = new Hizmet();
         FormuEntityeAktar(model, hizmet);
         _db.Hizmetler.Add(hizmet);
@@ -48,6 +50,7 @@ public class HizmetlerController : AdminControllerBase
         return RedirectToAction(nameof(Index));
     }
 
+    // Seçilen hizmetin bilgileri forma aktarılıyor
     public async Task<IActionResult> Edit(int id)
     {
         var hizmet = await _db.Hizmetler.AsNoTracking().FirstOrDefaultAsync(h => h.Id == id);
@@ -73,7 +76,7 @@ public class HizmetlerController : AdminControllerBase
         if (hizmet is null)
             return NotFound();
 
-        // Hangi kaydın düzenlendiğini formdaki bir alandan değil, adresteki id'den alıyoruz
+        // Düzenlenen kaydın id'sini formdan değil adresten alıyoruz
         model.Id = id;
 
         await AdBenzersizMiKontrolEt(model);
@@ -87,6 +90,7 @@ public class HizmetlerController : AdminControllerBase
         return RedirectToAction(nameof(Index));
     }
 
+    // Silme onay sayfası
     public async Task<IActionResult> Delete(int id)
     {
         var satir = await SatirGetirAsync(id);
@@ -104,7 +108,7 @@ public class HizmetlerController : AdminControllerBase
         if (hizmet is null)
             return NotFound();
 
-        // Randevusu olan hizmet silinemez (veritabanında da Restrict ile korunuyor)
+        // Randevusu olan hizmeti silmiyoruz, pasif yapılmasını öneriyoruz
         if (await _db.Randevular.AnyAsync(r => r.HizmetId == id))
         {
             TempData["Hata"] = $"\"{hizmet.Ad}\" hizmetine ait randevular olduğu için silinemez. Bunun yerine pasif yapabilirsiniz.";
@@ -126,6 +130,7 @@ public class HizmetlerController : AdminControllerBase
         if (hizmet is null)
             return NotFound();
 
+        // Aktif/pasif durumunu tersine çeviriyoruz
         hizmet.AktifMi = !hizmet.AktifMi;
         await _db.SaveChangesAsync();
 
@@ -135,6 +140,7 @@ public class HizmetlerController : AdminControllerBase
         return RedirectToAction(nameof(Index));
     }
 
+    // Tek hizmeti hekim ve randevu sayılarıyla getiriyoruz
     private Task<HizmetListeSatiri?> SatirGetirAsync(int id) =>
         _db.Hizmetler.AsNoTracking()
             .Where(h => h.Id == id)
@@ -142,6 +148,7 @@ public class HizmetlerController : AdminControllerBase
                 h.Veterinerler.Count, h.Randevular.Count))
             .FirstOrDefaultAsync();
 
+    // Aynı adla başka hizmet varsa forma hata ekliyoruz
     private async Task AdBenzersizMiKontrolEt(HizmetFormModel model)
     {
         if (string.IsNullOrWhiteSpace(model.Ad))
@@ -152,6 +159,7 @@ public class HizmetlerController : AdminControllerBase
             ModelState.AddModelError(nameof(model.Ad), "Bu adla kayıtlı başka bir hizmet var.");
     }
 
+    // Formdaki değerleri hizmet nesnesine yazıyoruz
     private static void FormuEntityeAktar(HizmetFormModel model, Hizmet hizmet)
     {
         hizmet.Ad = model.Ad.Trim();

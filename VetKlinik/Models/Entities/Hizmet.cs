@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VetKlinik.Models.Entities;
 
+// Klinikte verilen hizmetler ve süre/ücret bilgileri
 public class Hizmet
 {
     public int Id { get; set; }
@@ -12,6 +13,7 @@ public class Hizmet
     [StringLength(500)]
     public string? Aciklama { get; set; }
 
+    // Randevunun bitiş saati bu süreye göre hesaplanıyor
     [Range(5, 480)]
     public int SureDakika { get; set; }
 
@@ -20,6 +22,7 @@ public class Hizmet
 
     public bool AktifMi { get; set; } = true;
 
+    // Bu hizmeti veren hekimler ve alınan randevular
     public ICollection<Veteriner> Veterinerler { get; set; } = new List<Veteriner>();
     public ICollection<Randevu> Randevular { get; set; } = new List<Randevu>();
 }

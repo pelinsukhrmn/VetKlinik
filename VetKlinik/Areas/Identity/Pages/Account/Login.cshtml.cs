@@ -7,7 +7,7 @@ using VetKlinik.Models.Entities;
 
 namespace VetKlinik.Areas.Identity.Pages.Account;
 
-// Identity'nin hazır (İngilizce) giriş sayfasının yerine geçer. Aynı adreste: /Identity/Account/Login
+// Identity'nin hazır giriş sayfası yerine kendi Türkçe sayfamızı kullanıyoruz
 [AllowAnonymous]
 public class LoginModel : PageModel
 {
@@ -23,6 +23,7 @@ public class LoginModel : PageModel
 
     public string? ReturnUrl { get; set; }
 
+    // Giriş formundaki alanlar ve Türkçe hata mesajları
     public class InputModel
     {
         [Required(ErrorMessage = "E-posta zorunludur.")]
@@ -50,12 +51,13 @@ public class LoginModel : PageModel
         if (!ModelState.IsValid)
             return Page();
 
-        // Kullanıcı adı = e-posta (kayıtta öyle oluşturuluyor). 5 hatalı denemede hesap geçici kilitlenir.
+        // Kullanıcı adı e-posta, hatalı denemelerde hesap geçici kilitleniyor
         var sonuc = await _signInManager.PasswordSignInAsync(Input.Email, Input.Password, Input.RememberMe, lockoutOnFailure: true);
 
         if (sonuc.Succeeded)
             return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl! : "~/");
 
+        // Kilitlenme ve yanlış şifre için ayrı mesaj gösteriyoruz
         ModelState.AddModelError(string.Empty, sonuc.IsLockedOut
             ? "Çok fazla hatalı deneme yapıldı. Lütfen birkaç dakika sonra tekrar deneyin."
             : "E-posta veya şifre hatalı.");

@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VetKlinik.Models.Entities;
 
+// Hekimin muayene sonunda girdiği bulgu ve tedavi notu
 public class MuayeneNotu
 {
     public int Id { get; set; }

@@ -9,7 +9,7 @@ using VetKlinik.Services;
 
 namespace VetKlinik.Controllers;
 
-// Veterinerin "Randevu Paneli": sadece kendisine alınmış randevular
+// Hekim paneli, veterinere sadece kendisine alınmış randevuları gösteriyor
 [Authorize(Roles = Roller.Veteriner)]
 public class HekimPaneliController : Controller
 {
@@ -20,7 +20,7 @@ public class HekimPaneliController : Controller
         _randevular = randevular;
     }
 
-    // filtre: bugun | bekleyen | islem | yaklasan | gecmis
+    // Filtre bugün, bekleyen, işlem, yaklaşan ya da geçmiş olabiliyor
     public async Task<IActionResult> Index(string filtre = "bugun")
     {
         var yapan = User.IslemYapanOlarak();
@@ -28,13 +28,14 @@ public class HekimPaneliController : Controller
         var bugun = DateTime.Today;
         var yarin = bugun.AddDays(1);
 
-        // Erişim kuralından geçen sorgu + "hekimi ben olanlar" (veterinerin kendi hayvanı olsa bile burada görünmez)
+        // Sadece hekimi giriş yapan veteriner olan randevular
         var benim = _randevular.ErisilebilirRandevular(yapan)
             .Where(r => r.Veteriner!.KullaniciId == yapan.KullaniciId);
 
-        // "İşlem bekleyen": onaylanmış, saati gelmiş ama henüz tamamlanmamış (not girilmemiş)
+        // Onaylanmış, saati geçmiş ama tamamlanmamış randevular
         var islemBekleyen = benim.Where(r => r.Durum == RandevuDurumu.Onaylandi && r.Baslangic <= simdi);
 
+        // Seçilen filtreye göre sorguyu ve sıralamayı belirliyoruz
         IQueryable<Randevu> secili = filtre switch
         {
             "bekleyen" => benim.Where(r => r.Durum == RandevuDurumu.Bekliyor).OrderBy(r => r.Baslangic),
@@ -53,6 +54,7 @@ public class HekimPaneliController : Controller
             .Take(200)
             .ToListAsync();
 
+        // Sekmelerdeki sayaçlar ve tablo ayarları
         var model = new HekimPaneliModel
         {
             Filtre = filtre is "bekleyen" or "islem" or "yaklasan" or "gecmis" ? filtre : "bugun",

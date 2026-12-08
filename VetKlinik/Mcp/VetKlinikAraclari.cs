@@ -12,20 +12,13 @@ using VetKlinik.Services;
 
 namespace VetKlinik.Mcp;
 
-// Yapay zekâ asistanının çağırabileceği araçlar.
-// Araçlar: asi_durumu, bos_randevu_saatleri, randevu_talep_et (veri yazan), klinik_hizmetleri
-// (hizmetId'yi bulmak için), hayvanlarimi_listele, randevularimi_getir.
-// Her araç, MVC sayfalarının ve REST API'nin kullandığı servisleri çağırır; iş kuralı burada tekrar yazılmaz.
-// Kullanıcı, isteğin "Authorization: Bearer" anahtarından gelir (ErisimAnahtariHandler); araçlar
-// ErisilebilirHayvanlar / ErisilebilirRandevular sorgularıyla sadece o kullanıcının verisini görür.
-//
-// Hatalarda McpException fırlatılır: SDK mesajı modele "araç hatası" olarak iletir, model kullanıcıya açıklar
-// veya düzeltip tekrar dener (örn. "Pamuk adında iki hayvanınız var, hangisi?").
+// Yapay zekâ asistanının MCP üzerinden çağırdığı araçlar, mevcut servisleri kullanıyor
 [McpServerToolType]
 public class VetKlinikAraclari
 {
     private static readonly CultureInfo Turkce = new("tr-TR");
 
+    // Kullanılan servisler constructor ile geliyor
     private readonly IHttpContextAccessor _http;
     private readonly ApplicationDbContext _db;
     private readonly IEvcilHayvanService _hayvanlar;
@@ -40,10 +33,11 @@ public class VetKlinikAraclari
         _randevular = randevular;
     }
 
-    // /mcp ucu RequireAuthorization ile korunduğu için buraya sadece doğrulanmış istek gelir
+    // İsteği yapan kullanıcı, /mcp ucu korumalı olduğu için hep dolu gelmeli
     private IslemYapan Yapan => _http.HttpContext?.User.IslemYapanOlarak()
         ?? throw new McpException("Oturum bilgisi bulunamadı.");
 
+    // Kullanıcının hayvanlarını ada göre sıralı döndürüyor
     [McpServerTool(Name = "hayvanlarimi_listele", Title = "Hayvanlarımı listele", ReadOnly = true)]
     [Description("Kullanıcının kayıtlı evcil hayvanlarını (ad, tür, ırk, doğum tarihi, kilo) listeler. " +
                  "Diğer araçlarda hayvan adı gerektiğinde önce bunu çağır.")]
@@ -54,6 +48,7 @@ public class VetKlinikAraclari
         return hayvanlar.Select(DtoDonusumleri.HayvanDto).ToList();
     }
 
+    // Hayvanın aşı geçmişi ve sıradaki aşı tarihleri
     [McpServerTool(Name = "asi_durumu", Title = "Aşı durumu", ReadOnly = true)]
     [Description("Bir evcil hayvanın aşı geçmişini ve bir sonraki aşı tarihlerini döndürür. " +
                  "'Pamuk'un bir sonraki aşısı ne zaman?' gibi soruları cevaplar. " +
@@ -66,6 +61,7 @@ public class VetKlinikAraclari
         return DtoDonusumleri.AsiTakvimiDto(hayvan, satirlar);
     }
 
+    // Aktif hizmetleri süre ve ücretiyle listeliyor
     [McpServerTool(Name = "klinik_hizmetleri", Title = "Klinik hizmetleri", ReadOnly = true)]
     [Description("Klinikte verilen aktif hizmetleri süre (dakika) ve ücretiyle (TL) listeler.")]
     public async Task<List<HizmetDto>> KlinikHizmetleri()
@@ -76,6 +72,7 @@ public class VetKlinikAraclari
             .ToListAsync();
     }
 
+    // Seçilen gün ve hizmet için boş saatleri hekimlere göre grupluyoruz
     [McpServerTool(Name = "bos_randevu_saatleri", Title = "Boş randevu saatleri", ReadOnly = true)]
     [Description("Seçilen gün ve hizmet için o gün boş olan hekimleri ve saatleri listeler. " +
                  "Hekimin çalışma saatleri, izinleri, diğer randevuları ve hizmet süresi hesaba katılır. " +
@@ -97,7 +94,7 @@ public class VetKlinikAraclari
         return new UygunHekimlerCevabi(h.Id, h.Ad, h.SureDakika, gun, hekimler);
     }
 
-    // VERİ YAZAN araç: ReadOnly = false, Destructive = false (sadece ekler, silmez/değiştirmez)
+    // Veri yazan tek araç, yalnızca bekleyen randevu ekliyor
     [McpServerTool(Name = "randevu_talep_et", Title = "Randevu talep et", ReadOnly = false, Destructive = false)]
     [Description("Kullanıcının evcil hayvanı için 'Bekliyor' durumunda randevu oluşturur. " +
                  "Hekim veya admin onaylayınca kesinleşir. Saat uygun değilse (çakışma, mesai dışı, izin) " +
@@ -114,19 +111,22 @@ public class VetKlinikAraclari
         var hayvan = await HayvanBulAsync(hayvanAdi, asilarla: false);
         var h = await HizmetGetirAsync(hizmetId);
 
+        // Tarihi birkaç biçimde okumayı deniyoruz
         if (!DateTime.TryParseExact(baslangic.Trim(), new[] { "yyyy-MM-dd HH:mm", "yyyy-MM-ddTHH:mm", "yyyy-MM-ddTHH:mm:ss" },
                 CultureInfo.InvariantCulture, DateTimeStyles.None, out var zaman))
             throw new McpException("Başlangıç zamanı 'yyyy-MM-dd HH:mm' biçiminde olmalı (örn. 2026-12-10 10:30).");
 
-        // Sahiplik, müsaitlik, izin, çakışma: hepsi formdaki ile aynı metotta kontrol edilir
+        // Sahiplik, müsaitlik ve çakışma kontrolleri formdaki aynı metotta yapılıyor
         var sonuc = await _randevular.OlusturAsync(new RandevuIstegi(hayvan.Id, h.Id, veterinerId, zaman, not), yapan);
         if (!sonuc.Basarili)
             throw new McpException($"Randevu oluşturulamadı: {sonuc.Hata}");
 
+        // Oluşan randevuyu ilişkileriyle tekrar okuyup dönüyoruz
         var r = await RandevuSorgusu(yapan).FirstAsync(x => x.Id == sonuc.Veri!.Id);
         return DtoDonusumleri.RandevuDto(r);
     }
 
+    // Kullanıcının randevuları, istenirse sadece yaklaşan aktif olanlar
     [McpServerTool(Name = "randevularimi_getir", Title = "Randevularımı getir", ReadOnly = true)]
     [Description("Kullanıcının randevularını durumlarıyla (Onay bekliyor, Onaylandı, Tamamlandı...) listeler.")]
     public async Task<List<RandevuDto>> RandevularimiGetir(
@@ -140,19 +140,21 @@ public class VetKlinikAraclari
                 (r.Durum == RandevuDurumu.Bekliyor || r.Durum == RandevuDurumu.Onaylandi));
         }
 
+        // En fazla 50 randevu getiriyoruz
         var liste = await sorgu.OrderBy(r => r.Baslangic).Take(50).ToListAsync();
         return liste.Select(DtoDonusumleri.RandevuDto).ToList();
     }
 
-    // ---------------- Yardımcılar ----------------
+    // Yardımcı metotlar
 
+    // Randevuları hizmet, hayvan ve hekim bilgisiyle getiren sorgu
     private IQueryable<Randevu> RandevuSorgusu(IslemYapan yapan) =>
         _randevular.ErisilebilirRandevular(yapan).AsNoTracking()
             .Include(r => r.Hizmet)
             .Include(r => r.EvcilHayvan)
             .Include(r => r.Veteriner).ThenInclude(v => v!.Kullanici);
 
-    // Hayvan adı sadece kullanıcının görebildiği hayvanlar arasında aranır (Türkçe büyük/küçük harf duyarsız)
+    // Hayvanı kullanıcının kendi hayvanları içinde, büyük/küçük harfe bakmadan arıyoruz
     private async Task<EvcilHayvan> HayvanBulAsync(string ad, bool asilarla)
     {
         var sorgu = _hayvanlar.ErisilebilirHayvanlar(Yapan).AsNoTracking();
@@ -164,6 +166,7 @@ public class VetKlinikAraclari
             .Where(h => h.Ad.Trim().ToLower(Turkce) == aranan)
             .ToList();
 
+        // Hiç yoksa ya da birden fazla eşleşme varsa açıklayıcı hata veriyoruz
         return eslesenler.Count switch
         {
             1 => eslesenler[0],
@@ -174,6 +177,7 @@ public class VetKlinikAraclari
         };
     }
 
+    // Hizmet aktif değilse mevcut hizmetleri hata mesajında gösteriyoruz
     private async Task<Hizmet> HizmetGetirAsync(int hizmetId)
     {
         var aktifler = await _db.Hizmetler.AsNoTracking().Where(h => h.AktifMi).ToListAsync();
@@ -182,6 +186,7 @@ public class VetKlinikAraclari
             $"{string.Join(", ", aktifler.Select(h => $"{h.Id} = {h.Ad}"))}.");
     }
 
+    // yyyy-MM-dd biçimindeki tarihi çözüyor
     private static DateOnly TarihCoz(string tarih) =>
         DateOnly.TryParseExact(tarih.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var gun)
             ? gun

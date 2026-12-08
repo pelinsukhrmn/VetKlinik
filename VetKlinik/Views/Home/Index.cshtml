@@ -2,9 +2,11 @@
 @using VetKlinik.Models
 @{
     ViewData["Title"] = "Ana Sayfa";
+    // Çalışma saatlerinde bugünü vurgulamak için
     var bugun = DateTime.Today.DayOfWeek;
 }
 
+@* Karşılama bölümü *@
 <section class="vk-hero">
     <div class="row align-items-center g-5">
         <div class="col-lg-7">
@@ -16,6 +18,7 @@
             <p class="lead mb-4 mt-2">
                 Evcil hayvanlarınızı kaydedin, aşı takvimini takip edin ve uygun hekimden çevrim içi randevu alın.
             </p>
+            @* Butonlar kullanıcının rolüne göre değişiyor *@
             @if (User.IsInRole(Roller.Uye))
             {
                 <a class="btn btn-primary btn-lg" asp-controller="Randevular" asp-action="Create">Randevu Al</a>
@@ -31,10 +34,12 @@
             }
             else
             {
+                @* Giriş yapmamış ziyaretçi *@
                 <a class="btn btn-primary btn-lg" asp-area="Identity" asp-page="/Account/Register">Üye Ol</a>
                 <a class="btn btn-outline-primary btn-lg ms-1" asp-area="Identity" asp-page="/Account/Login">Giriş Yap</a>
             }
         </div>
+        @* Sağdaki dekoratif görsel, küçük ekranda gizli *@
         <div class="col-lg-5 d-none d-md-block">
             <div class="vk-gorsel">
                 <div class="vk-daire"><partial name="_Pati" model="0" /></div>
@@ -47,6 +52,7 @@
 
 <div class="row g-4">
     <div class="col-lg-8">
+        @* Hizmet listesi süre ve ücretle *@
         <h2 class="h5 mb-3">Hizmetlerimiz</h2>
         @if (Model.Hizmetler.Count == 0)
         {
@@ -69,6 +75,7 @@
                             <tr>
                                 <td>
                                     @h.Ad
+                                    @* Açıklaması varsa adın altına yazılıyor *@
                                     @if (!string.IsNullOrWhiteSpace(h.Aciklama))
                                     {
                                         <div class="small text-muted">@h.Aciklama</div>
@@ -83,6 +90,7 @@
             </div>
         }
 
+        @* Hekim kartları, uzmanlık yoksa genel muayene yazıyor *@
         <h2 class="h5 mt-4 mb-3">Hekimlerimiz</h2>
         <div class="row g-3">
             @foreach (var v in Model.Hekimler)
@@ -100,6 +108,7 @@
     </div>
 
     <div class="col-lg-4">
+        @* Haftalık çalışma saatleri *@
         <h2 class="h5 mb-3">Çalışma Saatleri</h2>
         <div class="kart">
             <ul class="list-unstyled mb-0 vk-saatler">

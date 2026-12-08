@@ -8,17 +8,19 @@ namespace VetKlinik.Services;
 
 public interface IErisimAnahtariService
 {
-    // Yeni anahtar üretir. Düz anahtar sadece burada döner, bir daha hiçbir yerden okunamaz.
+    // Yeni anahtar üretir, düz anahtar sadece bu anda görülebilir
     Task<(KullaniciErisimAnahtari Kayit, string DuzAnahtar)> OlusturAsync(string kullaniciId, string ad);
 
+    // Kullanıcının kendi anahtarını iptal eder
     Task<bool> IptalEtAsync(int id, string kullaniciId);
 
-    // Geçerli ve iptal edilmemiş bir anahtarsa sahibinin id'sini döndürür
+    // Anahtar geçerliyse sahibinin id'sini döndürür
     Task<string?> DogrulaAsync(string duzAnahtar);
 }
 
 public class ErisimAnahtariService : IErisimAnahtariService
 {
+    // Anahtar öneki ve kullanıcı başına sınır
     public const string Onek = "vk_";
     public const int KullaniciBasinaEnFazla = 5;
 
@@ -31,9 +33,10 @@ public class ErisimAnahtariService : IErisimAnahtariService
 
     public async Task<(KullaniciErisimAnahtari Kayit, string DuzAnahtar)> OlusturAsync(string kullaniciId, string ad)
     {
-        // 32 bayt kriptografik rastgele değer: tahmin edilemez
+        // 32 baytlık kriptografik rastgele değerden anahtar üretiyoruz
         var duzAnahtar = Onek + Base64Url(RandomNumberGenerator.GetBytes(32));
 
+        // Veritabanına sadece hash ve ilk 8 karakter kaydediliyor
         var kayit = new KullaniciErisimAnahtari
         {
             KullaniciId = kullaniciId,
@@ -49,7 +52,7 @@ public class ErisimAnahtariService : IErisimAnahtariService
 
     public async Task<bool> IptalEtAsync(int id, string kullaniciId)
     {
-        // Sadece kendi anahtarını iptal edebilir: başkasının id'si "bulunamadı" ile aynı sonucu verir
+        // Sadece kendi anahtarını iptal edebilsin diye kullanıcı id'sine de bakıyoruz
         var kayit = await _db.ErisimAnahtarlari.FirstOrDefaultAsync(a => a.Id == id && a.KullaniciId == kullaniciId);
         if (kayit is null || kayit.IptalMi)
             return false;
@@ -61,6 +64,7 @@ public class ErisimAnahtariService : IErisimAnahtariService
 
     public async Task<string?> DogrulaAsync(string duzAnahtar)
     {
+        // Önek tutmayan veya çok uzun anahtarları hemen reddediyoruz
         if (!duzAnahtar.StartsWith(Onek) || duzAnahtar.Length > 100)
             return null;
 
@@ -69,7 +73,7 @@ public class ErisimAnahtariService : IErisimAnahtariService
         if (kayit is null)
             return null;
 
-        // Her istekte yazmamak için son kullanım tarihini en fazla dakikada bir güncelliyoruz
+        // Son kullanım tarihini en fazla dakikada bir güncelliyoruz
         var simdi = DateTime.Now;
         if (kayit.SonKullanimTarihi is null || simdi - kayit.SonKullanimTarihi > TimeSpan.FromMinutes(1))
         {
@@ -80,11 +84,11 @@ public class ErisimAnahtariService : IErisimAnahtariService
         return kayit.KullaniciId;
     }
 
-    // Şifreden farklı olarak anahtar uzun ve rastgele olduğu için yavaş bir özet (PBKDF2 vb.) gerekmez;
-    // SHA-256 ile özetleyip veritabanında doğrudan arayabiliyoruz.
+    // Anahtar uzun ve rastgele olduğu için SHA-256 hash yetiyor
     public static string Ozet(string duzAnahtar) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(duzAnahtar)));
 
+    // URL'de sorun çıkarmayan Base64 biçimi
     private static string Base64Url(byte[] baytlar) =>
         Convert.ToBase64String(baytlar).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 }

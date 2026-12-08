@@ -8,6 +8,7 @@ using VetKlinik.Models.Entities;
 
 namespace VetKlinik.Areas.Identity.Pages.Account;
 
+// Yeni üye kayıt sayfası
 [AllowAnonymous]
 public class RegisterModel : PageModel
 {
@@ -25,6 +26,7 @@ public class RegisterModel : PageModel
 
     public string? ReturnUrl { get; set; }
 
+    // Kayıt formunun alanları ve doğrulama kuralları
     public class InputModel
     {
         [Required(ErrorMessage = "Ad zorunludur.")]
@@ -66,6 +68,7 @@ public class RegisterModel : PageModel
         if (!ModelState.IsValid)
             return Page();
 
+        // E-postayı aynı zamanda kullanıcı adı olarak kullanıyoruz
         var user = new ApplicationUser
         {
             UserName = Input.Email,
@@ -77,14 +80,13 @@ public class RegisterModel : PageModel
         var result = await _userManager.CreateAsync(user, Input.Password);
         if (result.Succeeded)
         {
-            // Kayıt sayfasından gelen herkes hayvan sahibidir.
-            // Veteriner ve admin hesaplarını sadece admin oluşturur.
+            // Kayıt olan herkes üye rolü alıp direkt giriş yapıyor
             await _userManager.AddToRoleAsync(user, Roller.Uye);
             await _signInManager.SignInAsync(user, isPersistent: false);
             return LocalRedirect(returnUrl);
         }
 
-        // Kullanıcı adı = e-posta olduğu için "adres zaten kayıtlı" mesajı iki kez gelir; birini gösteriyoruz
+        // Aynı hata iki kez gelebildiği için tekrar edenleri eliyoruz
         foreach (var aciklama in result.Errors.Select(e => e.Description).Distinct())
             ModelState.AddModelError(string.Empty, aciklama);
 

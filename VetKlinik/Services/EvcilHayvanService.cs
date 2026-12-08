@@ -5,13 +5,13 @@ namespace VetKlinik.Services;
 
 public interface IEvcilHayvanService
 {
-    // Kullanıcının görebileceği hayvanlar. Başkasının hayvanı bu sorguda hiç yer almaz.
+    // Kullanıcının görebildiği hayvanlar, başkasının hayvanı bu sorguya girmiyor
     IQueryable<EvcilHayvan> ErisilebilirHayvanlar(IslemYapan yapan);
 
-    // Görmek ile değiştirmek farklı: veteriner hastasını görür ama bilgilerini değiştiremez
+    // Hekim hastasını görebilir ama bilgilerini değiştiremez
     bool DuzenleyebilirMi(EvcilHayvan hayvan, IslemYapan yapan);
 
-    // Aşı kaydını sahip ve admin girer; veteriner de kendi hastasına aşı girebilir
+    // Aşıyı sahip ve admin girer, hekim de kendi hastasına girebilir
     bool AsiGirebilirMi(EvcilHayvan hayvan, IslemYapan yapan);
 }
 
@@ -26,6 +26,7 @@ public class EvcilHayvanService : IEvcilHayvanService
 
     public IQueryable<EvcilHayvan> ErisilebilirHayvanlar(IslemYapan yapan)
     {
+        // Admin hepsini, hekim kendi hastalarını, üye kendi hayvanlarını görüyor
         var kullaniciId = yapan.KullaniciId;
         var sorgu = _db.EvcilHayvanlar.AsQueryable();
 
@@ -39,12 +40,11 @@ public class EvcilHayvanService : IEvcilHayvanService
         return sorgu.Where(h => h.SahipId == kullaniciId);
     }
 
+    // Sadece sahibi ve admin düzenleyebilir
     public bool DuzenleyebilirMi(EvcilHayvan hayvan, IslemYapan yapan) =>
         yapan.AdminMi || hayvan.SahipId == yapan.KullaniciId;
 
-    // DİKKAT: Bu metot sadece ErisilebilirHayvanlar sorgusundan gelmiş bir hayvan için çağrılmalı.
-    // "Veteriner ise girebilir" kısmı, veterinerin o sorguda sadece kendi hastalarını
-    // görebilmesine dayanıyor; başka bir yoldan gelen hayvanla çağrılırsa her hekime izin verir.
+    // Hayvan ErisilebilirHayvanlar'dan gelmeli, yoksa her hekime izin vermiş oluruz
     public bool AsiGirebilirMi(EvcilHayvan hayvan, IslemYapan yapan) =>
         DuzenleyebilirMi(hayvan, yapan) || yapan.VeterinerMi;
 }

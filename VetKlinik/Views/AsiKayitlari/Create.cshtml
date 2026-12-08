@@ -5,6 +5,7 @@
 
 <h1 class="h3 mb-3">@Model.HayvanAdi - Aşı Ekle</h1>
 
+@* Ortak form alanları _Form partial'ından geliyor *@
 <div class="row">
     <div class="col-lg-7">
         <form asp-action="Create" asp-route-hayvanId="@Model.EvcilHayvanId" method="post" class="kart vk-form-kagidi">
@@ -16,6 +17,7 @@
     </div>
 </div>
 
+@* Sonraki doz tarihini öneren script burada yükleniyor *@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/asi-formu.js" asp-append-version="true"></script>

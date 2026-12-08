@@ -5,6 +5,7 @@
 
 <h1 class="h3 mb-3">Uzmanlığı Düzenle</h1>
 
+@* Uzmanlık adını düzenleme formu *@
 <form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="kart vk-form-kagidi" style="max-width: 30rem;">
     <div class="mb-3">
         <label asp-for="Ad" class="form-label"></label>
@@ -15,6 +16,7 @@
     <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
 </form>
 
+@* Doğrulama betikleri *@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }

@@ -4,7 +4,7 @@ using VetKlinik.Services;
 
 namespace VetKlinik.Dtos;
 
-// Entity -> DTO dönüşümleri tek yerde: REST API ve MCP araçları aynı biçimi döndürür
+// Entity'den DTO'ya dönüşümler, API ve MCP araçları bunları ortak kullanıyor
 public static class DtoDonusumleri
 {
     public static HayvanDto HayvanDto(EvcilHayvan h) =>
@@ -14,7 +14,7 @@ public static class DtoDonusumleri
         new(s.Id, s.AsiAdi, s.YapilmaTarihi, s.SonrakiDozTarihi, s.Durum.ToString(), s.KalanGun,
             AsiTakvimi.Aciklama(s));
 
-    // AsiTakvimi'nin sonucunu ikiye ayırır: yapılması gerekenler ve geçmiş kayıtlar
+    // Aşı takvimini yaklaşan ve geçmiş kayıtlar olarak ikiye ayırıyoruz
     public static AsiTakvimiDto AsiTakvimiDto(EvcilHayvan h, List<AsiSatiri> satirlar) => new(
         h.Id,
         h.Ad,
@@ -24,7 +24,7 @@ public static class DtoDonusumleri
             .Select(AsiDto).ToList(),
         Gecmis: satirlar.OrderByDescending(s => s.YapilmaTarihi).Select(AsiDto).ToList());
 
-    // Randevunun Hizmet, EvcilHayvan ve Veteriner.Kullanici'si yüklenmiş olmalı
+    // Randevunun hizmet, hayvan ve hekim bilgileri önceden yüklenmiş olmalı
     public static RandevuDto RandevuDto(Randevu r) => new(
         r.Id,
         r.EvcilHayvanId,

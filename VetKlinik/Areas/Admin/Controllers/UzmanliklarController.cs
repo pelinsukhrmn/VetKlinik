@@ -15,6 +15,7 @@ public class UzmanliklarController : AdminControllerBase
         _db = db;
     }
 
+    // Uzmanlık alanlarını kaç hekimde olduklarıyla listeliyoruz
     public async Task<IActionResult> Index()
     {
         var model = new UzmanlikSayfaModel
@@ -38,6 +39,7 @@ public class UzmanliklarController : AdminControllerBase
             return RedirectToAction(nameof(Index));
         }
 
+        // Geçerliyse yeni alanı ekliyoruz
         _db.UzmanlikAlanlari.Add(new UzmanlikAlani { Ad = model.Ad.Trim() });
         await _db.SaveChangesAsync();
 
@@ -45,6 +47,7 @@ public class UzmanliklarController : AdminControllerBase
         return RedirectToAction(nameof(Index));
     }
 
+    // Düzenleme formu için alanın adını getiriyoruz
     public async Task<IActionResult> Edit(int id)
     {
         var u = await _db.UzmanlikAlanlari.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
@@ -67,6 +70,7 @@ public class UzmanliklarController : AdminControllerBase
         if (!ModelState.IsValid)
             return View(model);
 
+        // Yeni adı kaydediyoruz
         u.Ad = model.Ad.Trim();
         await _db.SaveChangesAsync();
 
@@ -84,7 +88,7 @@ public class UzmanliklarController : AdminControllerBase
 
         var hekimSayisi = u.Veterinerler.Count;
 
-        // Hekim-uzmanlık bağlantıları Cascade ile silinir; hekimlerin kendisi etkilenmez
+        // Alan silinince sadece hekimlerle olan bağlantıları da gidiyor
         _db.UzmanlikAlanlari.Remove(u);
         await _db.SaveChangesAsync();
 
@@ -94,6 +98,7 @@ public class UzmanliklarController : AdminControllerBase
         return RedirectToAction(nameof(Index));
     }
 
+    // Aynı adda ikinci bir uzmanlık alanı olmasın
     private async Task AdBenzersizMiKontrolEt(UzmanlikFormModel model)
     {
         if (string.IsNullOrWhiteSpace(model.Ad))

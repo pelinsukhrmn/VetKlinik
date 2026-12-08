@@ -7,14 +7,12 @@ using VetKlinik.Models.Entities;
 
 namespace VetKlinik.Services;
 
-// "ErisimAnahtari" kimlik doğrulama şeması.
-// İstekteki "Authorization: Bearer vk_..." başlığını okur, anahtarı doğrular ve
-// kullanıcının id'si ve rolleriyle bir ClaimsPrincipal üretir. Böylece MCP araçları ve API'de
-// User.IslemYapanOlarak() çerezle giriş yapmış kullanıcıdaki gibi çalışır.
+// Bearer erişim anahtarını doğrulayıp kullanıcıyı rolleriyle oturum açmış sayan şema
 public class ErisimAnahtariHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
     public const string Sema = "ErisimAnahtari";
 
+    // Anahtar servisi ve kullanıcı yöneticisi
     private readonly IErisimAnahtariService _anahtarlar;
     private readonly UserManager<ApplicationUser> _userManager;
 
@@ -28,6 +26,7 @@ public class ErisimAnahtariHandler : AuthenticationHandler<AuthenticationSchemeO
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
+        // Başlıktaki anahtarı alıp doğruluyoruz
         var baslik = Request.Headers.Authorization.ToString();
         if (!baslik.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
             return AuthenticateResult.NoResult();   // başlık yoksa bu şema karar vermez
@@ -40,12 +39,13 @@ public class ErisimAnahtariHandler : AuthenticationHandler<AuthenticationSchemeO
         if (kullanici is null)
             return AuthenticateResult.Fail("Kullanıcı bulunamadı.");
 
+        // Kullanıcı id'si ve adıyla claim listesi
         var talepler = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, kullanici.Id),
             new(ClaimTypes.Name, kullanici.UserName ?? kullanici.Id)
         };
-        // Roller her istekte veritabanından okunur: admin bir rolü kaldırırsa anahtar hemen etkilenir
+        // Roller her istekte veritabanından okunuyor, değişiklik hemen yansısın
         foreach (var rol in await _userManager.GetRolesAsync(kullanici))
             talepler.Add(new Claim(ClaimTypes.Role, rol));
 
@@ -53,6 +53,7 @@ public class ErisimAnahtariHandler : AuthenticationHandler<AuthenticationSchemeO
         return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(kimlik), Sema));
     }
 
+    // Yetkisiz istekte 401 ve Bearer başlığı dönüyoruz
     protected override Task HandleChallengeAsync(AuthenticationProperties properties)
     {
         Response.StatusCode = StatusCodes.Status401Unauthorized;

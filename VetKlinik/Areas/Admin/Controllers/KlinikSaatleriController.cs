@@ -20,7 +20,7 @@ public class KlinikSaatleriController : AdminControllerBase
     {
         var kayitlar = await _db.KlinikCalismaSaatleri.AsNoTracking().ToListAsync();
 
-        // Haftayı Pazartesi'den başlatıyoruz; eksik gün varsa kapalı olarak gösteriyoruz
+        // Hafta Pazartesi'den başlıyor, kaydı olmayan gün kapalı görünüyor
         var model = new KlinikSaatleriModel
         {
             Satirlar = TurkceAdlar.HaftaSirasi.Select(gun =>
@@ -43,6 +43,7 @@ public class KlinikSaatleriController : AdminControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Index(KlinikSaatleriModel model)
     {
+        // Açık günlerde kapanış saati açılıştan önce olamaz
         for (var i = 0; i < model.Satirlar.Count; i++)
         {
             var s = model.Satirlar[i];
@@ -54,6 +55,7 @@ public class KlinikSaatleriController : AdminControllerBase
         if (!ModelState.IsValid)
             return View(model);
 
+        // Her gün için kayıt varsa güncelliyor, yoksa yenisini ekliyoruz
         var kayitlar = await _db.KlinikCalismaSaatleri.ToListAsync();
         foreach (var s in model.Satirlar)
         {
@@ -69,8 +71,7 @@ public class KlinikSaatleriController : AdminControllerBase
         }
         await _db.SaveChangesAsync();
 
-        // Yeni klinik saatleri dışında kalan hekim çalışma aralıklarını sayıp admini uyarıyoruz.
-        // Randevu kontrolü zaten klinik saatlerine baktığı için bu aralıklara randevu verilmez.
+        // Yeni saatlerin dışında kalan hekim aralıklarını sayıp admini uyarıyoruz
         var musaitlikler = await _db.VeterinerMusaitlikleri.AsNoTracking().ToListAsync();
         var disariTasan = musaitlikler.Count(m =>
         {

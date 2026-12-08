@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VetKlinik.Models.Entities;
 
+// Hekim bilgileri, giriş hesabı ApplicationUser'a bağlı
 public class Veteriner
 {
     public int Id { get; set; }
@@ -16,6 +17,7 @@ public class Veteriner
     public string KullaniciId { get; set; } = string.Empty;
     public ApplicationUser? Kullanici { get; set; }
 
+    // Uzmanlıklar, verdiği hizmetler, çalışma saatleri, randevular ve izinler
     public ICollection<UzmanlikAlani> Uzmanliklar { get; set; } = new List<UzmanlikAlani>();
     public ICollection<Hizmet> Hizmetler { get; set; } = new List<Hizmet>();
     public ICollection<VeterinerMusaitlik> Musaitlikler { get; set; } = new List<VeterinerMusaitlik>();

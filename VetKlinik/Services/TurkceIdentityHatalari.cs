@@ -2,11 +2,10 @@ using Microsoft.AspNetCore.Identity;
 
 namespace VetKlinik.Services;
 
-// Identity'nin hata mesajları varsayılan olarak İngilizcedir ("Passwords must have at least one digit").
-// Program.cs'te .AddErrorDescriber<TurkceIdentityHatalari>() ile bu sınıf kullanılır.
-// Kullanıcı adı olarak e-posta kullandığımız için kullanıcı adı mesajları da e-postadan söz eder.
+// Identity'nin İngilizce hata mesajlarının Türkçeleri, Program.cs'te ekleniyor
 public class TurkceIdentityHatalari : IdentityErrorDescriber
 {
+    // Genel hatalar
     public override IdentityError DefaultError() =>
         Hata(nameof(DefaultError), "Bilinmeyen bir hata oluştu.");
 
@@ -22,6 +21,7 @@ public class TurkceIdentityHatalari : IdentityErrorDescriber
     public override IdentityError LoginAlreadyAssociated() =>
         Hata(nameof(LoginAlreadyAssociated), "Bu giriş yöntemi başka bir hesaba bağlı.");
 
+    // Kullanıcı adı ve e-posta hataları, kullanıcı adı olarak e-posta kullanıyoruz
     public override IdentityError InvalidUserName(string? userName) =>
         Hata(nameof(InvalidUserName), $"'{userName}' geçerli bir kullanıcı adı değil.");
 
@@ -34,6 +34,7 @@ public class TurkceIdentityHatalari : IdentityErrorDescriber
     public override IdentityError DuplicateEmail(string email) =>
         Hata(nameof(DuplicateEmail), $"'{email}' adresiyle kayıtlı bir hesap zaten var.");
 
+    // Rol ve hesap hataları
     public override IdentityError InvalidRoleName(string? role) =>
         Hata(nameof(InvalidRoleName), $"'{role}' geçerli bir rol adı değil.");
 
@@ -52,6 +53,7 @@ public class TurkceIdentityHatalari : IdentityErrorDescriber
     public override IdentityError UserNotInRole(string role) =>
         Hata(nameof(UserNotInRole), $"Kullanıcı '{role}' rolünde değil.");
 
+    // Şifre kuralı hataları
     public override IdentityError PasswordTooShort(int length) =>
         Hata(nameof(PasswordTooShort), $"Şifre en az {length} karakter olmalıdır.");
 
@@ -73,5 +75,6 @@ public class TurkceIdentityHatalari : IdentityErrorDescriber
     public override IdentityError RecoveryCodeRedemptionFailed() =>
         Hata(nameof(RecoveryCodeRedemptionFailed), "Kurtarma kodu kullanılamadı.");
 
+    // Kod ve açıklamadan IdentityError oluşturuyor
     private static IdentityError Hata(string kod, string aciklama) => new() { Code = kod, Description = aciklama };
 }

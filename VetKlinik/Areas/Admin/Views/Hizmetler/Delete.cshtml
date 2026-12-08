@@ -5,6 +5,7 @@
 
 <h1 class="h3 mb-3">Hizmeti Sil</h1>
 
+@* Silinecek hizmetin kısa özeti *@
 <div class="card mb-3" style="max-width: 36rem;">
     <div class="card-body">
         <h2 class="h5">@Model.Ad</h2>
@@ -13,6 +14,7 @@
     </div>
 </div>
 
+@* Randevusu olan hizmet silinmiyor, pasif yapma seçeneği sunuluyor *@
 @if (Model.RandevuSayisi > 0)
 {
     <div class="alert alert-warning" style="max-width: 36rem;">
@@ -28,6 +30,7 @@
 }
 else
 {
+    @* Hiç randevusu yoksa kalıcı silme onayı *@
     <p>Bu hizmet kalıcı olarak silinecek. Emin misiniz?</p>
     <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline">
         <button type="submit" class="btn btn-danger">Evet, sil</button>

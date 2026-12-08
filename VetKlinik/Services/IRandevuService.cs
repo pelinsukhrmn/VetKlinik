@@ -5,34 +5,32 @@ namespace VetKlinik.Services;
 
 public interface IRandevuService
 {
-    // Kullanıcının görebileceği randevular (IDOR kuralı tek yerde):
-    // admin hepsini, veteriner kendi randevularını, üye kendi hayvanlarının randevularını görür.
+    // Admin hepsini, hekim kendi randevularını, üye kendi hayvanlarınınkini görür
     IQueryable<Randevu> ErisilebilirRandevular(IslemYapan yapan);
 
-    // Kurallara uyuyorsa "Bekliyor" durumunda randevu oluşturur; uymuyorsa nedenini döndürür
+    // Kurallara uyuyorsa bekleyen randevu oluşturur, uymuyorsa nedenini döner
     Task<IslemSonucu<Randevu>> OlusturAsync(RandevuIstegi istek, IslemYapan yapan);
 
-    // Randevu oluşturmadan kontrol eder. Uygunsa null, değilse nedenini döndürür.
-    // haricRandevuId: düzenlenen randevu kendi eski saatini "dolu" saymasın diye hesaba katılmaz.
+    // Saatin uygunluğunu kontrol eder, düzenlenen randevunun eski saati hariç tutulur
     Task<string?> UygunlukKontrolAsync(int veterinerId, int hizmetId, DateTime baslangic, int? haricRandevuId = null);
 
-    // Bir günde, bir hizmet için boş saatleri listeler (hekim verilmezse tüm uygun hekimler)
+    // Bir gün ve hizmet için boş saatleri listeler, hekim seçilmezse hepsine bakar
     Task<List<BosSaat>> BosSaatleriGetirAsync(int hizmetId, DateOnly tarih, int? veterinerId = null);
 
     // Onay, red, tamamlama ve iptal işlemleri
     Task<IslemSonucu<Randevu>> DurumDegistirAsync(int randevuId, RandevuDurumu yeniDurum,
         IslemYapan yapan, string? aciklama = null);
 
-    // Admin: randevunun tarih/saatini veya hekimini değiştirir (aynı çakışma kurallarıyla)
+    // Admin randevunun saatini veya hekimini değiştirir
     Task<IslemSonucu<Randevu>> GuncelleAsync(int randevuId, int veterinerId, DateTime baslangic, IslemYapan yapan);
 
-    // Hekim veya admin: muayene notunu kaydeder. Randevu onaylıysa aynı anda "Tamamlandı" yapılır.
+    // Muayene notunu kaydeder, onaylı randevuyu tamamlandı yapar
     Task<IslemSonucu<Randevu>> MuayeneNotuKaydetAsync(int randevuId, MuayeneNotuIstegi istek, IslemYapan yapan);
 
-    // Admin: sadece reddedilmiş veya iptal edilmiş randevu silinebilir
+    // Sadece reddedilmiş veya iptal edilmiş randevu silinebilir
     Task<IslemSonucu<Randevu>> SilAsync(int randevuId, IslemYapan yapan);
 
-    // Arayüzde düğmeyi göstermek için. Randevunun Veteriner ve EvcilHayvan'ı yüklenmiş olmalı.
+    // Arayüzde hangi düğmelerin görüneceğini belirleyen kontroller
     bool IslemYapabilirMi(Randevu randevu, RandevuDurumu yeniDurum, IslemYapan yapan);
     bool MuayeneNotuGirebilirMi(Randevu randevu, IslemYapan yapan);
     bool SilinebilirMi(Randevu randevu, IslemYapan yapan);

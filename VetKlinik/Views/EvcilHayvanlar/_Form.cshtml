@@ -2,6 +2,7 @@
 
 <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
 
+@* Ad ve tür yan yana *@
 <div class="row">
     <div class="col-sm-6 mb-3">
         <label asp-for="Ad" class="form-label"></label>
@@ -11,6 +12,7 @@
     <div class="col-sm-6 mb-3">
         <label asp-for="Tur" class="form-label"></label>
         <select asp-for="Tur" class="form-select">
+            @* Türleri enum'dan Türkçe adlarıyla listeliyoruz *@
             @foreach (var t in Enum.GetValues<HayvanTuru>())
             {
                 <option value="@t">@TurkceAdlar.Tur(t)</option>
@@ -25,6 +27,7 @@
     <span asp-validation-for="Irk" class="text-danger small"></span>
 </div>
 
+@* Doğum tarihi bugünden sonra seçilemiyor *@
 <div class="row">
     <div class="col-sm-6 mb-3">
         <label asp-for="DogumTarihi" class="form-label"></label>
@@ -40,6 +43,7 @@
 
 <div class="mb-4">
     <label asp-for="Fotograf" class="form-label"></label>
+    @* Düzenlemede mevcut fotoğraf ve kaldırma seçeneği çıkıyor *@
     @if (!string.IsNullOrEmpty(Model.MevcutFotografYolu))
     {
         <div class="d-flex align-items-center gap-3 mb-2">
@@ -50,6 +54,7 @@
             </div>
         </div>
     }
+    @* Yeni fotoğraf yükleme alanı *@
     <input asp-for="Fotograf" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
     <div class="form-text">JPG, PNG veya WEBP, en fazla 2 MB.</div>
     <span asp-validation-for="Fotograf" class="text-danger small"></span>

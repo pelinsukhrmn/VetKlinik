@@ -1,5 +1,6 @@
 @model int
 @{
+    // Durum koduna göre başlık ve açıklamayı seçiyoruz
     var (baslik, aciklama) = Model switch
     {
         404 => ("Sayfa bulunamadı", "Aradığınız sayfa ya da kayıt yok veya görme izniniz bulunmuyor."),
@@ -10,6 +11,7 @@
     ViewData["Title"] = baslik;
 }
 
+@* Hata kodu, mesaj ve ana sayfaya dönüş butonu *@
 <div class="kart text-center py-5">
     <p class="display-5 text-muted mb-2">@Model</p>
     <h1 class="h4">@baslik</h1>

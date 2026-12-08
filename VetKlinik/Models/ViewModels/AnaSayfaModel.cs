@@ -1,5 +1,6 @@
 namespace VetKlinik.Models.ViewModels;
 
+// Ana sayfadaki hizmet, hekim ve çalışma saati bölümlerinin verileri
 public record AnaSayfaHizmet(string Ad, string? Aciklama, int SureDakika, decimal Ucret);
 
 public record AnaSayfaHekim(string AdSoyad, List<string> Uzmanliklar);

@@ -5,6 +5,7 @@
 
 <h1 class="h3 mb-3">Uzmanlık Alanları</h1>
 
+@* Yeni uzmanlık ekleme formu *@
 <form asp-action="Create" method="post" class="row g-2 align-items-start mb-4" style="max-width: 40rem;">
     <div class="col">
         <input asp-for="Yeni.Ad" class="form-control" placeholder="Yeni uzmanlık alanı, örn. Ortopedi" />
@@ -15,6 +16,7 @@
     </div>
 </form>
 
+@* Uzmanlıklar ve kaç hekimde tanımlı oldukları *@
 <table class="table table-hover align-middle" style="max-width: 40rem;">
     <thead>
         <tr>
@@ -31,6 +33,7 @@
                 <td class="text-center">@u.HekimSayisi</td>
                 <td class="text-end text-nowrap">
                     <a asp-action="Edit" asp-route-id="@u.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                    @* Silerken hekim sayısını da gösterip onay alıyoruz *@
                     <form asp-action="Delete" asp-route-id="@u.Id" method="post" class="d-inline"
                           onsubmit="return confirm('&quot;@u.Ad&quot; silinsin mi? @u.HekimSayisi hekimin listesinden kaldırılacak.');">
                         <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
@@ -41,6 +44,7 @@
     </tbody>
 </table>
 
+@* Doğrulama betikleri *@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }

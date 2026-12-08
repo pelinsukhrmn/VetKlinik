@@ -3,6 +3,7 @@
 @inject SignInManager<ApplicationUser> SignInManager
 
 <ul class="navbar-nav">
+@* Giriş yapan kullanıcıya açılır menü gösteriliyor *@
 @if (SignInManager.IsSignedIn(User))
 {
     <li class="nav-item dropdown">
@@ -15,6 +16,7 @@
             </li>
             <li><hr class="dropdown-divider" /></li>
             <li>
+                @* Çıkış yapınca ana sayfaya dönüyor *@
                 <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post">
                     <button type="submit" class="dropdown-item">Çıkış Yap</button>
                 </form>
@@ -24,6 +26,7 @@
 }
 else
 {
+    @* Ziyaretçi için giriş ve üye ol bağlantıları *@
     <li class="nav-item">
         <a class="nav-link" asp-area="Identity" asp-page="/Account/Login">Giriş Yap</a>
     </li>

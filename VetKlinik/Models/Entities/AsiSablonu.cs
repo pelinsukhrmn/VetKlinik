@@ -3,6 +3,7 @@ using VetKlinik.Models.Enums;
 
 namespace VetKlinik.Models.Entities;
 
+// Admin'in hayvan türüne göre tanımladığı hazır aşılar
 public class AsiSablonu
 {
     public int Id { get; set; }
@@ -12,7 +13,7 @@ public class AsiSablonu
 
     public HayvanTuru Tur { get; set; }
 
-    // Boş bırakılırsa tek dozluk aşıdır; bir sonraki doz tarihi hesaplanmaz
+    // Boşsa tek dozluk aşı, sonraki doz tarihi hesaplanmaz
     [Range(1, 3650)]
     public int? TekrarAraligiGun { get; set; }
 
@@ -21,5 +22,6 @@ public class AsiSablonu
 
     public bool AktifMi { get; set; } = true;
 
+    // Bu şablondan girilmiş aşı kayıtları
     public ICollection<AsiKaydi> AsiKayitlari { get; set; } = new List<AsiKaydi>();
 }

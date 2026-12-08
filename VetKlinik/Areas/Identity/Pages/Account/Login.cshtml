@@ -4,6 +4,7 @@
     ViewData["Title"] = "Giriş Yap";
 }
 
+@* Sol tarafta karşılama yazısı, sadece geniş ekranda *@
 <div class="row align-items-center justify-content-center g-5 py-lg-4">
     <div class="col-lg-5 d-none d-lg-block vk-hero">
         <h1 class="mb-3">
@@ -13,6 +14,7 @@
         <p class="lead">Randevularınızı ve aşı takvimini görmek için giriş yapın.</p>
     </div>
 
+    @* Giriş formu kartı *@
     <div class="col-md-8 col-lg-5">
         <div class="kart vk-form-kart">
             <div class="vk-form-ikon"><partial name="_Pati" model="28" /></div>
@@ -21,6 +23,7 @@
             <form method="post" asp-route-returnUrl="@Model.ReturnUrl">
                 <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
 
+                @* E-posta ve şifre alanları *@
                 <div class="form-floating mb-3">
                     <input asp-for="Input.Email" class="form-control" placeholder="ornek@mail.com" autocomplete="username" />
                     <label asp-for="Input.Email"></label>
@@ -33,6 +36,7 @@
                     <span asp-validation-for="Input.Password" class="text-danger small"></span>
                 </div>
 
+                @* Beni hatırla seçeneği *@
                 <div class="form-check mb-4">
                     <input asp-for="Input.RememberMe" class="form-check-input" />
                     <label asp-for="Input.RememberMe" class="form-check-label"></label>
@@ -41,6 +45,7 @@
                 <button type="submit" class="btn btn-primary btn-lg w-100">Giriş Yap</button>
             </form>
 
+            @* Hesabı olmayanlar için kayıt linki *@
             <p class="text-center mt-4 mb-0">
                 Hesabınız yok mu? <a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl" class="fw-semibold">Üye olun</a>
             </p>

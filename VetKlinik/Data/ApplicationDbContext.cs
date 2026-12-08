@@ -11,6 +11,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
     }
 
+    // Uygulamadaki tüm tablolar
     public DbSet<Hizmet> Hizmetler => Set<Hizmet>();
     public DbSet<UzmanlikAlani> UzmanlikAlanlari => Set<UzmanlikAlani>();
     public DbSet<Veteriner> Veterinerler => Set<Veteriner>();
@@ -26,17 +27,19 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<RandevuDurumGecmisi> RandevuDurumGecmisleri => Set<RandevuDurumGecmisi>();
     public DbSet<KullaniciErisimAnahtari> ErisimAnahtarlari => Set<KullaniciErisimAnahtari>();
 
+    // Tüm decimal alanlar için ortak dönüşüm kuralı
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
-        // SQLite decimal üzerinde Sum/Average/ORDER BY yapamaz; veritabanında double olarak saklıyoruz
+        // SQLite decimal ile toplama ve sıralama yapamadığı için double'a çeviriyoruz
         configurationBuilder.Properties<decimal>().HaveConversion<double>();
     }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
-        // Identity tablolarının (AspNetUsers, AspNetRoles...) kurulması için şart
+        // Identity tablolarının kurulması için önce temel sınıfı çağırıyoruz
         base.OnModelCreating(builder);
 
+        // Hekimin kullanıcı hesabı, uzmanlıkları ve verdiği hizmetler
         builder.Entity<Veteriner>(e =>
         {
             e.HasOne(v => v.Kullanici)
@@ -53,20 +56,24 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
              .UsingEntity(j => j.ToTable("VeterinerHizmetleri"));
         });
 
+        // Hekim silinince çalışma saatleri de siliniyor
         builder.Entity<VeterinerMusaitlik>()
             .HasOne(m => m.Veteriner)
             .WithMany(v => v.Musaitlikler)
             .HasForeignKey(m => m.VeterinerId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        // Her gün için tek bir klinik saati kaydı olabilir
         builder.Entity<KlinikCalismaSaati>()
             .HasIndex(k => k.Gun)
             .IsUnique();
 
+        // Uzmanlık adları tekrar edemez
         builder.Entity<UzmanlikAlani>()
             .HasIndex(u => u.Ad)
             .IsUnique();
 
+        // Hayvan türü metin olarak tutuluyor, sahibi silinemiyor
         builder.Entity<EvcilHayvan>(e =>
         {
             e.Property(h => h.Tur).HasConversion<string>().HasMaxLength(20);
@@ -77,12 +84,14 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
              .OnDelete(DeleteBehavior.Restrict);
         });
 
+        // Hayvan silinirse aşı kayıtları da gidiyor
         builder.Entity<AsiKaydi>()
             .HasOne(a => a.EvcilHayvan)
             .WithMany(h => h.AsiKayitlari)
             .HasForeignKey(a => a.EvcilHayvanId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        // Randevunun hayvan, hekim, hizmet ve muayene notu ilişkileri
         builder.Entity<Randevu>(e =>
         {
             e.Property(r => r.Durum).HasConversion<string>().HasMaxLength(20);
@@ -107,28 +116,31 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
              .HasForeignKey<MuayeneNotu>(m => m.RandevuId)
              .OnDelete(DeleteBehavior.Cascade);
 
-            // Çakışma kontrolü sorgusu bu iki alana göre arayacak
+            // Çakışma kontrolü hekim ve başlangıç saatine göre aradığı için indeks
             e.HasIndex(r => new { r.VeterinerId, r.Baslangic });
         });
                 builder.Entity<AsiSablonu>(e =>
         {
             e.Property(s => s.Tur).HasConversion<string>().HasMaxLength(20);
-            // Aynı tür için aynı adla iki şablon olamaz
+            // Aynı tür için aynı adla iki şablon eklenemiyor
             e.HasIndex(s => new { s.Tur, s.AsiAdi }).IsUnique();
         });
 
+        // Şablon silinirse aşı kaydı kalıyor, sadece bağlantı boşalıyor
         builder.Entity<AsiKaydi>()
             .HasOne(a => a.AsiSablonu)
             .WithMany(s => s.AsiKayitlari)
             .HasForeignKey(a => a.AsiSablonuId)
             .OnDelete(DeleteBehavior.SetNull);
 
+        // Hekim izinleri hekimle birlikte siliniyor
         builder.Entity<VeterinerIzin>()
             .HasOne(i => i.Veteriner)
             .WithMany(v => v.Izinler)
             .HasForeignKey(i => i.VeterinerId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        // Kilo ölçümleri hayvana ve isteğe bağlı olarak randevuya bağlı
         builder.Entity<KiloOlcumu>(e =>
         {
             e.HasOne(k => k.EvcilHayvan)
@@ -142,6 +154,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
              .OnDelete(DeleteBehavior.SetNull);
         });
 
+        // Randevu durum geçmişi, eski ve yeni durum metin olarak
         builder.Entity<RandevuDurumGecmisi>(e =>
         {
             e.Property(g => g.EskiDurum).HasConversion<string>().HasMaxLength(20);
@@ -160,10 +173,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     
         builder.Entity<KullaniciErisimAnahtari>(e =>
         {
-            // Her istekte özetle arandığı için indeksli ve benzersiz
+            // Her istekte hash ile arandığı için benzersiz indeks koyduk
             e.HasIndex(a => a.AnahtarHash).IsUnique();
 
-            // Kullanıcı silinirse anahtarları da silinir
+            // Kullanıcı silinince anahtarları da siliniyor
             e.HasOne(a => a.Kullanici)
              .WithMany()
              .HasForeignKey(a => a.KullaniciId)

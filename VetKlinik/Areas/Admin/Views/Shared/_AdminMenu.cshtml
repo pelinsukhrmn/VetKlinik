@@ -1,5 +1,7 @@
 @{
+    // Aktif menü öğesini controller adına göre buluyoruz
     var aktif = ViewContext.RouteData.Values["controller"]?.ToString();
+    // Menü grupları: controller, başlık ve ikon
     var gruplar = new (string Grup, (string Controller, string Baslik, string Ikon)[] Ogeler)[]
     {
         ("Genel", new[] { ("Panel", "Özet", "grafik"), ("Randevular", "Randevular", "takvim") }),
@@ -13,6 +15,7 @@
         <partial name="_Ikon" model="@("ayar")" />
         <span>Yönetim</span>
     </div>
+    @* Her grup için başlık ve link listesi *@
     @foreach (var g in gruplar)
     {
         <div class="vk-yan-grup">@g.Grup</div>
@@ -20,6 +23,7 @@
             @foreach (var s in g.Ogeler)
             {
                 <li class="nav-item">
+                    @* Bulunduğumuz sayfanın linki active oluyor *@
                     <a class="nav-link @(aktif == s.Controller ? "active" : "")" aria-current="@(aktif == s.Controller ? "page" : null)"
                        asp-area="Admin" asp-controller="@s.Controller" asp-action="Index">
                         <partial name="_Ikon" model="s.Ikon" />@s.Baslik

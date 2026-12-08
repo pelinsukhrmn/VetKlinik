@@ -8,11 +8,12 @@ using VetKlinik.Services;
 
 namespace VetKlinik.Controllers;
 
+// Erişim anahtarları sayfasının modeli
 public class ErisimAnahtariSayfaModel
 {
     public List<KullaniciErisimAnahtari> Anahtarlar { get; set; } = new();
 
-    // Sadece oluşturulduğu istekte dolu; sayfa yenilenince bir daha görünmez
+    // Yeni anahtar sadece oluşturulduğu anda bir kez gösteriliyor
     public string? YeniAnahtar { get; set; }
 
     [Required(ErrorMessage = "Anahtara bir ad verin.")]
@@ -21,7 +22,7 @@ public class ErisimAnahtariSayfaModel
     public string Ad { get; set; } = string.Empty;
 }
 
-// Her kullanıcı sadece kendi anahtarlarını görür ve yönetir (kullanıcı id'si oturumdan)
+// Kullanıcı sadece kendi anahtarlarını görüp yönetebiliyor
 [Authorize]
 public class ErisimAnahtarlariController : Controller
 {
@@ -45,6 +46,7 @@ public class ErisimAnahtarlariController : Controller
     {
         var kullaniciId = User.IslemYapanOlarak().KullaniciId;
 
+        // Aktif anahtar sınırı dolduysa yenisine izin vermiyoruz
         var aktifSayisi = await _db.ErisimAnahtarlari.CountAsync(a => a.KullaniciId == kullaniciId && !a.IptalMi);
         if (aktifSayisi >= ErisimAnahtariService.KullaniciBasinaEnFazla)
             ModelState.AddModelError(nameof(model.Ad),
@@ -59,8 +61,7 @@ public class ErisimAnahtarlariController : Controller
 
         var (_, duzAnahtar) = await _anahtarlar.OlusturAsync(kullaniciId, model.Ad);
 
-        // Bilerek yönlendirme (PRG) yapmıyoruz: anahtar TempData çerezine bile yazılmadan
-        // sadece bu cevapta bir kez gösterilir.
+        // Anahtar bir kez görünsün diye yönlendirme yapmadan sayfayı döndürüyoruz
         var yeniModel = await ModelOlusturAsync();
         yeniModel.YeniAnahtar = duzAnahtar;
         return View(nameof(Index), yeniModel);
@@ -70,6 +71,7 @@ public class ErisimAnahtarlariController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> IptalEt(int id)
     {
+        // Başkasına ait ya da olmayan anahtarda 404 dönüyoruz
         var basarili = await _anahtarlar.IptalEtAsync(id, User.IslemYapanOlarak().KullaniciId);
         if (!basarili)
             return NotFound();
@@ -78,6 +80,7 @@ public class ErisimAnahtarlariController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // Aktif anahtarlar önce, en yeniler üstte olacak şekilde listeleniyor
     private async Task<ErisimAnahtariSayfaModel> ModelOlusturAsync()
     {
         var kullaniciId = User.IslemYapanOlarak().KullaniciId;

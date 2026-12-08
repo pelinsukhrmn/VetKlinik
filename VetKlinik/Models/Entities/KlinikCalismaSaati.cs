@@ -1,5 +1,6 @@
 namespace VetKlinik.Models.Entities;
 
+// Kliniğin haftanın her günü için açılış ve kapanış saati
 public class KlinikCalismaSaati
 {
     public int Id { get; set; }

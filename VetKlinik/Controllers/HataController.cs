@@ -2,8 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace VetKlinik.Controllers;
 
-// 404, 403 gibi gövdesiz cevaplarda Türkçe sayfa gösterir.
-// Program.cs: UseStatusCodePagesWithReExecute("/Hata/{0}"). Durum kodu korunur, yönlendirme olmaz.
+// 404, 403 gibi durum kodlarında Türkçe hata sayfasını gösteriyoruz
 public class HataController : Controller
 {
     [Route("Hata/{kod:int}")]

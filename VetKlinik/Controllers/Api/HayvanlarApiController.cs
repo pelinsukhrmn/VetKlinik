@@ -5,7 +5,7 @@ using VetKlinik.Services;
 
 namespace VetKlinik.Controllers.Api;
 
-// Giriş gerekir (taban sınıftaki [Authorize]). Erişim kuralı MVC sayfalarıyla aynı serviste.
+// Hayvan API'si, giriş yapmış kullanıcıya sadece görebildiği hayvanları veriyor
 [Route("api/hayvanlar")]
 public class HayvanlarApiController : ApiControllerBase
 {
@@ -16,7 +16,7 @@ public class HayvanlarApiController : ApiControllerBase
         _hayvanlar = hayvanlar;
     }
 
-    // GET api/hayvanlar  (kullanıcının görebildiği hayvanlar)
+    // GET api/hayvanlar: kullanıcının erişebildiği hayvan listesi
     [HttpGet]
     [ProducesResponseType<List<HayvanDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -28,20 +28,21 @@ public class HayvanlarApiController : ApiControllerBase
         return hayvanlar.Select(DtoDonusumleri.HayvanDto).ToList();
     }
 
-    // GET api/hayvanlar/1/asilar  (aşı geçmişi ve yaklaşan aşılar)
+    // GET api/hayvanlar/1/asilar: aşı geçmişi ve yaklaşan aşılar
     [HttpGet("{id:int}/asilar")]
     [ProducesResponseType<AsiTakvimiDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<AsiTakvimiDto>> Asilar(int id)
     {
-        // Başkasının hayvanı sorguda yok: 404 (403 değil; var olduğu da sızmasın)
+        // Başka üyenin hayvanıysa 404 dönüyoruz
         var hayvan = await _hayvanlar.ErisilebilirHayvanlar(User.IslemYapanOlarak()).AsNoTracking()
             .Include(h => h.AsiKayitlari)
             .FirstOrDefaultAsync(h => h.Id == id);
         if (hayvan is null)
             return NotFound();
 
+        // Aşı takvimini bugünün tarihine göre hesaplıyoruz
         var satirlar = AsiTakvimi.Hesapla(hayvan.AsiKayitlari, DateOnly.FromDateTime(DateTime.Today));
         return DtoDonusumleri.AsiTakvimiDto(hayvan, satirlar);
     }

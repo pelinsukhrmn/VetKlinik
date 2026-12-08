@@ -1,5 +1,6 @@
-@* Reddet düğmeleri bu tek pencereyi açar. Düğmedeki data-id ve data-ozet, pencere açılırken forma yazılır. *@
+@* Tüm reddet butonları bu ortak modalı açıyor *@
 @{
+    // Reddettikten sonra aynı sayfaya dönmek için
     var donus = Context.Request.Path + Context.Request.QueryString;
 }
 <div class="modal fade" id="redModal" tabindex="-1" aria-labelledby="redModalBaslik" aria-hidden="true">
@@ -9,6 +10,7 @@
                 <h2 class="modal-title h5" id="redModalBaslik">Randevuyu reddet</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
             </div>
+            @* Randevu id'si ve özeti modal açılırken JS ile dolduruluyor *@
             <div class="modal-body">
                 <p class="text-muted mb-2" id="redModalOzet"></p>
                 <input type="hidden" name="id" id="redModalId" />
@@ -17,6 +19,7 @@
                 <textarea name="redNedeni" id="redNedeni" class="form-control" rows="3"
                           required maxlength="500" placeholder="örn. Hekim o saatte acil ameliyatta"></textarea>
             </div>
+            @* Vazgeç ve reddet butonları *@
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Vazgeç</button>
                 <button type="submit" class="btn btn-danger">Reddet</button>
@@ -25,9 +28,9 @@
     </div>
 </div>
 <script>
-    // jQuery sayfanın sonunda yüklendiği için burada düz JavaScript kullanıyoruz.
-    // Bootstrap, pencere açılırken 'show.bs.modal' olayını tetikler; relatedTarget tıklanan düğmedir.
+    // jQuery henüz yüklenmediği için düz JS ile modal açılma olayını dinliyoruz
     document.getElementById('redModal').addEventListener('show.bs.modal', function (e) {
+        // Tıklanan butonun data-id ve data-ozet değerlerini forma yazıyoruz
         var dugme = e.relatedTarget;
         document.getElementById('redModalId').value = dugme.getAttribute('data-id');
         document.getElementById('redModalOzet').textContent = dugme.getAttribute('data-ozet');

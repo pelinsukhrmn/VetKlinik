@@ -12,6 +12,7 @@ namespace VetKlinik.Controllers;
 [Authorize]
 public class EvcilHayvanlarController : Controller
 {
+    // Fotoğraf için izin verilen uzantılar ve en büyük boyut
     private static readonly string[] IzinliUzantilar = { ".jpg", ".jpeg", ".png", ".webp" };
     private const long MaksimumFotografBoyutu = 2 * 1024 * 1024;   // 2 MB
 
@@ -29,6 +30,7 @@ public class EvcilHayvanlarController : Controller
         _ortam = ortam;
     }
 
+    // Kullanıcının görebildiği hayvanları kart olarak listeliyoruz
     public async Task<IActionResult> Index()
     {
         var yapan = User.IslemYapanOlarak();
@@ -56,8 +58,7 @@ public class EvcilHayvanlarController : Controller
     {
         var yapan = User.IslemYapanOlarak();
 
-        // Başkasının hayvanı bu sorguda yoktur, bu yüzden 404 döner.
-        // AsSplitQuery: iki koleksiyon (aşı, kilo) tek JOIN'de birleşince satırlar çarpılır; ayrı sorgular daha verimli.
+        // Hayvanı aşı ve kilo kayıtlarıyla çekiyoruz, başkasınınsa 404
         var hayvan = await _hayvanlar.ErisilebilirHayvanlar(yapan).AsNoTracking()
             .Include(h => h.Sahip)
             .Include(h => h.AsiKayitlari)
@@ -67,7 +68,7 @@ public class EvcilHayvanlarController : Controller
         if (hayvan is null)
             return NotFound();
 
-        // Randevu geçmişi de randevu erişim kuralından geçer: hekim sadece kendi randevularını görür
+        // Son 20 randevu, hekim sadece kendi randevularını görüyor
         var randevular = await _randevular.ErisilebilirRandevular(yapan).AsNoTracking()
             .Where(r => r.EvcilHayvanId == id)
             .Include(r => r.Hizmet)
@@ -77,6 +78,7 @@ public class EvcilHayvanlarController : Controller
             .Take(20)
             .ToListAsync();
 
+        // Yetkiler, aşı takvimi ve kilo grafiği verisi modele ekleniyor
         return View(new EvcilHayvanDetayModel
         {
             Hayvan = hayvan,
@@ -93,7 +95,7 @@ public class EvcilHayvanlarController : Controller
         });
     }
 
-    // Hayvan sadece üye tarafından, kendi adına eklenir
+    // Hayvanı sadece üye kendi adına ekleyebiliyor
     [Authorize(Roles = Roller.Uye)]
     public IActionResult Create()
     {
@@ -111,12 +113,13 @@ public class EvcilHayvanlarController : Controller
 
         var hayvan = new EvcilHayvan
         {
-            // Sahip asla formdan alınmaz, oturumdaki kullanıcıdır
+            // Sahibi formdan değil oturumdaki kullanıcıdan alıyoruz
             SahipId = User.IslemYapanOlarak().KullaniciId
         };
         FormuEntityeAktar(model, hayvan);
         KiloOlcumuEkle(hayvan, model.Kilo!.Value);
 
+        // Fotoğraf seçildiyse diske kaydediyoruz
         if (model.Fotograf is not null)
             hayvan.FotografYolu = await FotografKaydetAsync(model.Fotograf);
 
@@ -127,6 +130,7 @@ public class EvcilHayvanlarController : Controller
         return RedirectToAction(nameof(Details), new { id = hayvan.Id });
     }
 
+    // Düzenleme formunu hayvanın mevcut bilgileriyle açıyoruz
     public async Task<IActionResult> Edit(int id)
     {
         var (hayvan, sonuc) = await DuzenlenecekHayvaniGetirAsync(id, izle: false);
@@ -153,6 +157,7 @@ public class EvcilHayvanlarController : Controller
         if (hayvan is null)
             return sonuc!;
 
+        // Form hatalı dönerse mevcut fotoğraf yine görünsün
         model.Id = id;
         model.MevcutFotografYolu = hayvan.FotografYolu;
 
@@ -162,10 +167,11 @@ public class EvcilHayvanlarController : Controller
 
         FormuEntityeAktar(model, hayvan);
 
-        // Kilo değiştiyse kilo geçmişine de bugünün ölçümü olarak yazılır (6C'deki grafik bunu kullanacak)
+        // Kilo değiştiyse bugünün ölçümü olarak kilo geçmişine ekliyoruz
         if (hayvan.Kilo != model.Kilo!.Value)
             KiloOlcumuEkle(hayvan, model.Kilo.Value);
 
+        // Yeni fotoğraf eskisinin yerine geçiyor ya da istenirse kaldırılıyor
         if (model.Fotograf is not null)
         {
             FotografSil(hayvan.FotografYolu);
@@ -189,6 +195,7 @@ public class EvcilHayvanlarController : Controller
         if (hayvan is null)
             return sonuc!;
 
+        // Onay sayfasında randevu sayısını da gösteriyoruz
         ViewBag.RandevuSayisi = await _db.Randevular.CountAsync(r => r.EvcilHayvanId == id);
         return View(hayvan);
     }
@@ -201,13 +208,14 @@ public class EvcilHayvanlarController : Controller
         if (hayvan is null)
             return sonuc!;
 
+        // Randevu geçmişi olan hayvan silinemiyor
         if (await _db.Randevular.AnyAsync(r => r.EvcilHayvanId == id))
         {
             TempData["Hata"] = $"{hayvan.Ad} için randevu kayıtları olduğu için silinemez. Muayene geçmişi korunmalıdır.";
             return RedirectToAction(nameof(Details), new { id });
         }
 
-        // Aşı kayıtları ve kilo ölçümleri Cascade ile birlikte silinir
+        // Fotoğrafı da silip hayvanı aşı ve kilo kayıtlarıyla birlikte kaldırıyoruz
         FotografSil(hayvan.FotografYolu);
         _db.EvcilHayvanlar.Remove(hayvan);
         await _db.SaveChangesAsync();
@@ -216,9 +224,7 @@ public class EvcilHayvanlarController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // ---------------- Yardımcılar ----------------
-
-    // Görülemeyen hayvan: 404. Görülebilen ama düzenlenemeyen (hekimin hastası): 403.
+    // Göremediği hayvanda 404, görüp düzenleyemediğinde 403 dönüyoruz
     private async Task<(EvcilHayvan? Hayvan, IActionResult? Sonuc)> DuzenlenecekHayvaniGetirAsync(int id, bool izle)
     {
         var yapan = User.IslemYapanOlarak();
@@ -237,10 +243,11 @@ public class EvcilHayvanlarController : Controller
 
     private void EkKontrolleriYap(EvcilHayvanFormModel model)
     {
-        // "Gelecekte olamaz" kuralı form modelindeki [GelecekTarihOlamaz] attribute'unda
+        // Doğum tarihi 50 yıldan eski olamaz
         if (model.DogumTarihi is DateOnly dogum && dogum < DateOnly.FromDateTime(DateTime.Today).AddYears(-50))
             ModelState.AddModelError(nameof(model.DogumTarihi), "Doğum tarihi 50 yıldan eski olamaz.");
 
+        // Fotoğrafın uzantısını ve boyutunu kontrol ediyoruz
         if (model.Fotograf is not null)
         {
             var uzanti = Path.GetExtension(model.Fotograf.FileName).ToLowerInvariant();
@@ -251,6 +258,7 @@ public class EvcilHayvanlarController : Controller
         }
     }
 
+    // Formdaki temel bilgileri hayvana aktarıyoruz
     private static void FormuEntityeAktar(EvcilHayvanFormModel model, EvcilHayvan hayvan)
     {
         hayvan.Ad = model.Ad.Trim();
@@ -263,7 +271,7 @@ public class EvcilHayvanlarController : Controller
     {
         var bugun = DateOnly.FromDateTime(DateTime.Today);
 
-        // Aynı gün içinde birden fazla düzeltme yapılırsa tek ölçüm olarak tutulur
+        // Aynı gün tekrar düzeltilirse yeni ölçüm yerine o günkü güncelleniyor
         var bugunku = hayvan.KiloOlcumleri.FirstOrDefault(k => k.OlcumTarihi == bugun && k.RandevuId == null);
         if (bugunku is null)
             hayvan.KiloOlcumleri.Add(new KiloOlcumu { OlcumTarihi = bugun, Kilo = kilo });
@@ -275,7 +283,7 @@ public class EvcilHayvanlarController : Controller
 
     private async Task<string> FotografKaydetAsync(IFormFile dosya)
     {
-        // Kullanıcının verdiği dosya adı kullanılmaz; rastgele bir ad üretilir
+        // Dosyaya kullanıcının verdiği ad yerine rastgele bir ad veriyoruz
         var uzanti = Path.GetExtension(dosya.FileName).ToLowerInvariant();
         var klasor = Path.Combine(_ortam.WebRootPath, "uploads", "hayvanlar");
         Directory.CreateDirectory(klasor);

@@ -1,5 +1,5 @@
 @model RandevuTabloModel
-@* Hekim paneli için ajanda görünümü: randevular güne göre gruplanır, solda saat sütunu *@
+@* Hekim paneli ajandası, randevular güne göre gruplu ve solda saat sütunu var *@
 @if (Model.Satirlar.Count == 0)
 {
     <div class="vk-bos">
@@ -9,10 +9,12 @@
 }
 else
 {
+    // Randevuları tarihe göre gruplayıp her gün için ayrı bölüm açıyoruz
     foreach (var gun in Model.Satirlar.GroupBy(r => r.Baslangic.Date))
     {
         <section class="vk-ajanda-gun">
             <h2 class="vk-ajanda-tarih">
+                @* Bugün ve yarın için gün adı yerine bu kelimeler yazıyor *@
                 @(gun.Key == DateTime.Today ? "Bugün" : gun.Key == DateTime.Today.AddDays(1) ? "Yarın" : gun.Key.ToString("dddd"))
                 <span>@gun.Key.ToString("dd MMMM yyyy")</span>
                 <span class="vk-ajanda-adet">@gun.Count() randevu</span>
@@ -26,6 +28,7 @@ else
                             <span>@r.Bitis.ToString("HH:mm")</span>
                         </div>
                         <div class="vk-ajanda-kart">
+                            @* Hasta adı, durum ve hizmet bilgisi *@
                             <div class="flex-grow-1">
                                 <div class="d-flex flex-wrap align-items-center gap-2">
                                     <a class="vk-ajanda-hasta" asp-area="" asp-controller="EvcilHayvanlar" asp-action="Details" asp-route-id="@r.HayvanId">@r.HayvanAdi</a>
@@ -37,6 +40,7 @@ else
                                     @if (Model.HekimSutunu) { <text> &middot; @r.HekimAdi</text> }
                                 </div>
                             </div>
+                            @* Onay, red, not butonları ortak partial'dan *@
                             <div class="vk-ajanda-islem">
                                 <partial name="_RandevuIslemleri" model="r" view-data='new ViewDataDictionary(ViewData) { ["Islem"] = Model.IslemSutunu }' />
                             </div>

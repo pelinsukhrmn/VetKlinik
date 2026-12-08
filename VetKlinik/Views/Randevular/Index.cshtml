@@ -1,5 +1,6 @@
 @{
     ViewData["Title"] = "Randevularım";
+    // Yaklaşan ve geçmiş randevular controller'dan ayrı ayrı geliyor
     var yaklasan = (RandevuTabloModel)ViewBag.Yaklasan;
     var gecmis = (RandevuTabloModel)ViewBag.Gecmis;
 }
@@ -16,6 +17,7 @@
     }
 </header>
 
+@* Yaklaşanlar kart, geçmişler tablo şeklinde *@
 <h2 class="vk-ara-baslik">Yaklaşan randevular</h2>
 <partial name="_RandevuKartlari" model="yaklasan" />
 

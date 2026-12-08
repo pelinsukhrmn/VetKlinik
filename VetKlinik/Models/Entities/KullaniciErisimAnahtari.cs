@@ -2,9 +2,7 @@
 
 namespace VetKlinik.Models.Entities;
 
-// MCP istemcileri (ör. MCP Inspector) ve REST API araçları tarayıcı çerezi taşımaz.
-// Kullanıcı kendi sayfasından bir erişim anahtarı üretir; istemci bunu "Authorization: Bearer ..." başlığıyla gönderir.
-// Anahtarın kendisi değil, SHA-256 özeti saklanır: veritabanı sızsa bile anahtarlar kullanılamaz.
+// API/MCP istemcileri için erişim anahtarı, veritabanında sadece özeti tutuluyor
 public class KullaniciErisimAnahtari
 {
     public int Id { get; set; }
@@ -21,10 +19,11 @@ public class KullaniciErisimAnahtari
     [Required, StringLength(64)]
     public string AnahtarHash { get; set; } = string.Empty;
 
-    // Listede hangi anahtar olduğunu tanımak için ilk birkaç karakter (örn. "vk_3fA9")
+    // Listede anahtarı tanımak için ilk birkaç karakteri
     [Required, StringLength(12)]
     public string OnEk { get; set; } = string.Empty;
 
+    // Oluşturma, son kullanım ve iptal bilgisi
     public DateTime OlusturulmaTarihi { get; set; } = DateTime.Now;
     public DateTime? SonKullanimTarihi { get; set; }
     public bool IptalMi { get; set; }

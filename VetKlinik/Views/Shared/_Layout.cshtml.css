@@ -1,5 +1,4 @@
-﻿/* Please see documentation at https://learn.microsoft.com/aspnet/core/client-side/bundling-and-minification
-for details on configuring this project to bundle and minify static web assets. */
+﻿/* Şablondan gelen layout stilleri */
 
 a.navbar-brand {
   white-space: normal;
@@ -7,6 +6,7 @@ a.navbar-brand {
   word-break: break-all;
 }
 
+/* Link ve ana düğme renkleri */
 a {
   color: #0077cc;
 }
@@ -23,6 +23,7 @@ a {
   border-color: #1861ac;
 }
 
+/* Kenar çizgisi ve gölge yardımcıları */
 .border-top {
   border-top: 1px solid #e5e5e5;
 }
@@ -39,6 +40,7 @@ button.accept-policy {
   line-height: inherit;
 }
 
+/* Sayfanın altına yapışan footer */
 .footer {
   position: absolute;
   bottom: 0;

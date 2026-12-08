@@ -1,5 +1,5 @@
 @model int
-@* Pati simgesi (kendi çizimimiz). Model: piksel boyutu; 0 verilirse boyutu CSS belirler. Renk: CSS fill. *@
+@* Pati simgesi, model 0 ise boyutu CSS'e bırakıyoruz *@
 <svg viewBox="0 0 64 64" aria-hidden="true" @(Model > 0 ? $"width={Model} height={Model}" : "")>
     <ellipse cx="32" cy="42" rx="14" ry="12" />
     <ellipse cx="15" cy="26" rx="6" ry="7.5" />

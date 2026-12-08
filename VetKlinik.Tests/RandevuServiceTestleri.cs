@@ -10,6 +10,7 @@ namespace VetKlinik.Tests;
 // Her test, bellekte sıfırdan kurulan ayrı bir SQLite veritabanıyla çalışır
 public class RandevuServiceTestleri : IDisposable
 {
+    // Testlerde kullanılan sabit kullanıcı kimlikleri
     private const string SahipId = "sahip-1";
     private const string DigerSahipId = "sahip-2";
     private const string HekimKullaniciId = "hekim-1";
@@ -21,8 +22,10 @@ public class RandevuServiceTestleri : IDisposable
     private readonly RandevuService _servis;
     private readonly DateTime _pazartesi;   // en az bir hafta sonraki pazartesi, 00:00
 
+    // Hazırlanan kayıtların id'leri
     private int _muayeneId, _kisirlastirmaId, _hekimId, _pamukId, _karabasId;
 
+    // İşlemi yapan kişi: kullanıcı id, admin mi, hekim mi
     private static IslemYapan Sahip => new(SahipId, false, false);
     private static IslemYapan DigerSahip => new(DigerSahipId, false, false);
     private static IslemYapan Hekim => new(HekimKullaniciId, false, true);
@@ -31,6 +34,7 @@ public class RandevuServiceTestleri : IDisposable
 
     public RandevuServiceTestleri()
     {
+        // Bellekte SQLite bağlantısı açıp şemayı oluşturuyoruz
         _baglanti = new SqliteConnection("DataSource=:memory:");
         _baglanti.Open();
 
@@ -40,6 +44,7 @@ public class RandevuServiceTestleri : IDisposable
         _db = new ApplicationDbContext(secenekler);
         _db.Database.EnsureCreated();
 
+        // Testler geçmişe düşmesin diye en az bir hafta sonraki pazartesiyi buluyoruz
         var gun = DateTime.Today.AddDays(7);
         while (gun.DayOfWeek != DayOfWeek.Monday)
             gun = gun.AddDays(1);
@@ -51,6 +56,7 @@ public class RandevuServiceTestleri : IDisposable
 
     private void VeriHazirla()
     {
+        // Üye, hekim ve admin kullanıcılarını ekliyoruz
         _db.Users.AddRange(
             new ApplicationUser { Id = SahipId, UserName = "sahip@test", Ad = "Deniz", Soyad = "Kaya" },
             new ApplicationUser { Id = DigerSahipId, UserName = "diger@test", Ad = "Ali", Soyad = "Can" },
@@ -58,13 +64,16 @@ public class RandevuServiceTestleri : IDisposable
             new ApplicationUser { Id = DigerHekimKullaniciId, UserName = "hekim2@test", Ad = "Mehmet", Soyad = "Demir" },
             new ApplicationUser { Id = AdminId, UserName = "admin@test", Ad = "Sistem", Soyad = "Yöneticisi" });
 
+        // Klinik sadece pazartesi ve salı 09:00-18:00 arası açık
         _db.KlinikCalismaSaatleri.AddRange(
             new KlinikCalismaSaati { Gun = DayOfWeek.Monday, AcilisSaati = new(9, 0), KapanisSaati = new(18, 0) },
             new KlinikCalismaSaati { Gun = DayOfWeek.Tuesday, AcilisSaati = new(9, 0), KapanisSaati = new(18, 0) });
 
+        // Biri kısa biri uzun iki hizmet
         var muayene = new Hizmet { Ad = "Muayene", SureDakika = 30, Ucret = 750 };
         var kisirlastirma = new Hizmet { Ad = "Kısırlaştırma", SureDakika = 120, Ucret = 4500 };
 
+        // Hekim pazartesi öğle arası hariç çalışıyor, salı ise izinli
         var sali = DateOnly.FromDateTime(_pazartesi.AddDays(1));
         var hekim = new Veteriner
         {
@@ -79,6 +88,7 @@ public class RandevuServiceTestleri : IDisposable
             Izinler = { new VeterinerIzin { BaslangicTarihi = sali, BitisTarihi = sali } }
         };
 
+        // Biri bizim üyenin, diğeri başka üyenin hayvanı
         var pamuk = new EvcilHayvan
             { Ad = "Pamuk", Tur = HayvanTuru.Kedi, Kilo = 4.2m, SahipId = SahipId };
         var karabas = new EvcilHayvan
@@ -90,6 +100,7 @@ public class RandevuServiceTestleri : IDisposable
         _db.AddRange(muayene, kisirlastirma, hekim, digerHekim, pamuk, karabas);
         _db.SaveChanges();
 
+        // Kayıttan sonra oluşan id'leri alanlara aktarıyoruz
         _muayeneId = muayene.Id;
         _kisirlastirmaId = kisirlastirma.Id;
         _hekimId = hekim.Id;
@@ -103,6 +114,7 @@ public class RandevuServiceTestleri : IDisposable
             new RandevuIstegi(hayvanId, hizmetId, _hekimId, _pazartesi.AddHours(saat).AddMinutes(dakika), null),
             kim);
 
+    // Uygun saatte alınan randevu bekliyor durumunda oluşmalı
     [Fact]
     public async Task UygunSaatte_RandevuBekliyorDurumundaOlusur()
     {
@@ -114,6 +126,7 @@ public class RandevuServiceTestleri : IDisposable
         Assert.Single(sonuc.Veri.DurumGecmisi);
     }
 
+    // Hizmet süresi öğle arasına taşarsa randevu reddedilmeli
     [Fact]
     public async Task HizmetSuresiOgleArasinaTasarsa_Reddedilir()
     {
@@ -124,6 +137,7 @@ public class RandevuServiceTestleri : IDisposable
         Assert.Contains("çalışmıyor", sonuc.Hata);
     }
 
+    // Aynı hekimde çakışan saate ikinci randevu verilmemeli
     [Fact]
     public async Task CakisanSaat_Reddedilir()
     {
@@ -134,6 +148,7 @@ public class RandevuServiceTestleri : IDisposable
         Assert.Contains("başka bir randevusu", sonuc.Hata);
     }
 
+    // Biri bitince başlayan randevular çakışma sayılmamalı
     [Fact]
     public async Task BitisikRandevular_Cakismaz()
     {
@@ -143,6 +158,7 @@ public class RandevuServiceTestleri : IDisposable
         Assert.True(sonuc.Basarili, sonuc.Hata);
     }
 
+    // Hekimin izinli olduğu güne randevu alınamamalı
     [Fact]
     public async Task IzinliGun_Reddedilir()
     {
@@ -154,6 +170,7 @@ public class RandevuServiceTestleri : IDisposable
         Assert.Contains("izinli", sonuc.Hata);
     }
 
+    // Başkasının hayvanına randevu alınamamalı, hata da bilgi vermemeli
     [Fact]
     public async Task BaskasininHayvaninaRandevu_AlinamazVeBilgiSizdirilmaz()
     {
@@ -163,6 +180,7 @@ public class RandevuServiceTestleri : IDisposable
         Assert.Equal("Evcil hayvan bulunamadı.", sonuc.Hata);
     }
 
+    // Reddedilen randevunun saati tekrar boşa çıkmalı
     [Fact]
     public async Task ReddedilenRandevu_SaatiBosaltir()
     {
@@ -174,6 +192,7 @@ public class RandevuServiceTestleri : IDisposable
         Assert.True(ikinci.Basarili, ikinci.Hata);
     }
 
+    // Hayvan sahibi kendi randevusunu onaylayamaz
     [Fact]
     public async Task HayvanSahibi_RandevuyuOnaylayamaz()
     {
@@ -184,6 +203,7 @@ public class RandevuServiceTestleri : IDisposable
         Assert.Contains("yetkiniz", sonuc.Hata);
     }
 
+    // Boş saatlerde dolu ve öğle arasına taşan saatler olmamalı
     [Fact]
     public async Task BosSaatler_DoluSaatleriVeOgleArasinaTasanlariIcermez()
     {
@@ -203,6 +223,7 @@ public class RandevuServiceTestleri : IDisposable
 
     // ---------------- Erişim (IDOR) ----------------
 
+    // Üye listede yalnızca kendi hayvanının randevusunu görmeli
     [Fact]
     public async Task ErisilebilirRandevular_UyeSadeceKendiHayvanininRandevusunuGorur()
     {
@@ -215,6 +236,7 @@ public class RandevuServiceTestleri : IDisposable
         Assert.DoesNotContain(karabasRandevusu.Veri!.Id, gorduklerim);
     }
 
+    // Başkasının randevusunu iptal etmeye çalışınca bulunamadı dönmeli
     [Fact]
     public async Task BaskasininRandevusunuIptal_BulunamadiDoner()
     {
@@ -227,12 +249,13 @@ public class RandevuServiceTestleri : IDisposable
 
     // ---------------- Admin düzenlemesi (haricRandevuId) ----------------
 
+    // Düzenlemede randevunun kendi eski saati dolu sayılmamalı
     [Fact]
     public async Task Duzenleme_RandevununKendiEskiSaatiniDoluSaymaz()
     {
         var randevu = await RandevuAl(Sahip, _pamukId, _muayeneId, 10);   // 10:00-10:30
 
-        // 10:15-10:45 eski haliyle çakışırdı; kendisi hariç tutulduğu için kabul edilmeli
+        // 10:15-10:45 eski haliyle çakışırdı ama kendisi hariç tutuluyor
         var sonuc = await _servis.GuncelleAsync(randevu.Veri!.Id, _hekimId, _pazartesi.AddHours(10).AddMinutes(15), Admin);
 
         Assert.True(sonuc.Basarili, sonuc.Hata);
@@ -240,6 +263,7 @@ public class RandevuServiceTestleri : IDisposable
         Assert.Equal(2, await _db.RandevuDurumGecmisleri.CountAsync(g => g.RandevuId == randevu.Veri.Id));
     }
 
+    // Düzenlenen saat başka randevuyla çakışırsa reddedilmeli
     [Fact]
     public async Task Duzenleme_BaskaRandevuylaCakisirsa_Reddedilir()
     {
@@ -252,6 +276,7 @@ public class RandevuServiceTestleri : IDisposable
         Assert.Contains("başka bir randevusu", sonuc.Hata);
     }
 
+    // haricRandevuId verilince uygunluk kontrolü randevunun kendisini saymamalı
     [Fact]
     public async Task UygunlukKontrolu_HaricRandevuIdIleKendisiniDoluSaymaz()
     {
@@ -262,6 +287,7 @@ public class RandevuServiceTestleri : IDisposable
         Assert.Null(await _servis.UygunlukKontrolAsync(_hekimId, _muayeneId, saat, randevu.Veri!.Id));
     }
 
+    // Randevuyu hekim değil sadece admin düzenleyebilir
     [Fact]
     public async Task Duzenleme_SadeceAdminYapabilir()
     {
@@ -273,7 +299,7 @@ public class RandevuServiceTestleri : IDisposable
 
     // ---------------- Muayene notu ----------------
 
-    // Servis geçmiş saate randevu oluşturmadığı için saati gelmiş onaylı randevuyu doğrudan ekliyoruz
+    // Servis geçmişe randevu açmadığı için onaylı randevuyu doğrudan ekliyoruz
     private async Task<int> GecmisOnayliRandevuEkleAsync()
     {
         var dun = DateTime.Today.AddDays(-1).AddHours(10);
@@ -285,10 +311,12 @@ public class RandevuServiceTestleri : IDisposable
         };
         _db.Randevular.Add(randevu);
         await _db.SaveChangesAsync();
+        // Takip edilen kayıtları temizliyoruz, servis veriyi baştan okusun
         _db.ChangeTracker.Clear();
         return randevu.Id;
     }
 
+    // Muayene notu randevuyu tamamlamalı ve kilo ölçümünü kaydetmeli
     [Fact]
     public async Task MuayeneNotu_OnayliRandevuyuTamamlarVeKiloOlcumuEkler()
     {
@@ -303,6 +331,7 @@ public class RandevuServiceTestleri : IDisposable
         Assert.Equal(4.5m, (await _db.EvcilHayvanlar.FindAsync(_pamukId))!.Kilo);
     }
 
+    // Başka hekim ve hayvan sahibi muayene notu girememeli
     [Fact]
     public async Task MuayeneNotu_BaskaHekimVeSahipGiremez()
     {
@@ -312,11 +341,12 @@ public class RandevuServiceTestleri : IDisposable
         var digerHekim = await _servis.MuayeneNotuKaydetAsync(id, istek, DigerHekim);
         var sahip = await _servis.MuayeneNotuKaydetAsync(id, istek, Sahip);
 
-        // Randevuyu göremeyen hekime "bulunamadı", görebilen ama yetkisi olmayan sahibe "yetkiniz yok"
+        // Diğer hekim randevuyu hiç görmüyor, sahip görüyor ama yetkisi yok
         Assert.Equal("Randevu bulunamadı.", digerHekim.Hata);
         Assert.Contains("yetkiniz", sahip.Hata);
     }
 
+    // Saati gelmemiş randevuya muayene notu girilememeli
     [Fact]
     public async Task MuayeneNotu_SaatiGelmemisRandevuyaGirilemez()
     {
@@ -331,6 +361,7 @@ public class RandevuServiceTestleri : IDisposable
 
     // ---------------- Silme ----------------
 
+    // Sadece reddedilmiş veya iptal edilmiş randevu silinebilmeli
     [Fact]
     public async Task Silme_SadeceReddedilmisVeyaIptalRandevudaOlur()
     {
@@ -345,6 +376,7 @@ public class RandevuServiceTestleri : IDisposable
         Assert.False(await _db.Randevular.AnyAsync(r => r.Id == randevu.Veri.Id));
     }
 
+    // Her testten sonra veritabanını ve bağlantıyı kapatıyoruz
     public void Dispose()
     {
         _db.Dispose();

@@ -1,5 +1,6 @@
 namespace VetKlinik.Services;
 
+// Randevu formundan gelen bilgiler
 public record RandevuIstegi(
     int EvcilHayvanId,
     int HizmetId,
@@ -7,13 +8,14 @@ public record RandevuIstegi(
     DateTime Baslangic,
     string? SahipNotu);
 
+// Listelenen boş bir randevu saati
 public record BosSaat(
     int VeterinerId,
     string VeterinerAdi,
     DateTime Baslangic,
     DateTime Bitis);
 
-// Hekimin muayene sonunda girdiği bilgiler. Kilo isteğe bağlıdır.
+// Hekimin muayene sonunda girdiği bilgiler, kilo isteğe bağlı
 public record MuayeneNotuIstegi(
     string Bulgular,
     string? Tedavi,

@@ -3,14 +3,15 @@ using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
 namespace VetKlinik.Models.ViewModels;
 
-// Formdaki şablon listesinin bir satırı. TekrarAraligiGun, sonraki dozu JavaScript'te önermek için.
+// Formdaki şablon listesi, tekrar aralığıyla JS sonraki dozu öneriyor
 public record AsiSablonSecenegi(int Id, string AsiAdi, int? TekrarAraligiGun);
 
+// Aşı ekleme ve düzenleme formu
 public class AsiKaydiFormModel
 {
     public int Id { get; set; }
 
-    // Boşsa "Listede yok" seçilmiştir; o zaman AsiAdi zorunlu (controller'da kontrol edilir)
+    // Boşsa "Listede yok" seçilmiştir, aşı adı controller'da zorunlu tutuluyor
     [Display(Name = "Aşı")]
     public int? AsiSablonuId { get; set; }
 
@@ -18,6 +19,7 @@ public class AsiKaydiFormModel
     [Display(Name = "Aşı adı")]
     public string? AsiAdi { get; set; }
 
+    // Yapıldığı tarih bugünden ileri olamaz
     [Required(ErrorMessage = "Yapıldığı tarih zorunludur.")]
     [GelecekTarihOlamaz]
     [Display(Name = "Yapıldığı tarih")]

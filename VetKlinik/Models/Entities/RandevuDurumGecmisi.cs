@@ -3,6 +3,7 @@ using VetKlinik.Models.Enums;
 
 namespace VetKlinik.Models.Entities;
 
+// Randevunun her durum değişikliği burada kayıt altına alınıyor
 public class RandevuDurumGecmisi
 {
     public int Id { get; set; }
@@ -14,6 +15,7 @@ public class RandevuDurumGecmisi
     public RandevuDurumu? EskiDurum { get; set; }
     public RandevuDurumu YeniDurum { get; set; }
 
+    // Değişikliği yapan kullanıcı
     [Required]
     public string DegistirenKullaniciId { get; set; } = string.Empty;
     public ApplicationUser? DegistirenKullanici { get; set; }

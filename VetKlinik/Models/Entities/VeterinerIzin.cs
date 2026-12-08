@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VetKlinik.Models.Entities;
 
+// Hekimin izinli olduğu tarih aralığı
 public class VeterinerIzin
 {
     public int Id { get; set; }

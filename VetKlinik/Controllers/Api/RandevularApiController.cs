@@ -7,6 +7,7 @@ using VetKlinik.Services;
 
 namespace VetKlinik.Controllers.Api;
 
+// Randevu API'si, kullanıcı sadece erişebildiği randevuları görüyor
 [Route("api/randevular")]
 public class RandevularApiController : ApiControllerBase
 {
@@ -27,6 +28,7 @@ public class RandevularApiController : ApiControllerBase
         if (durum is RandevuDurumu d)
             sorgu = sorgu.Where(r => r.Durum == d);
 
+        // En yeni 200 randevu dönüyor
         var liste = await sorgu.OrderByDescending(r => r.Baslangic).Take(200).ToListAsync();
         return liste.Select(DtoDonusumleri.RandevuDto).ToList();
     }
@@ -43,9 +45,7 @@ public class RandevularApiController : ApiControllerBase
         return r is null ? NotFound() : DtoDonusumleri.RandevuDto(r);
     }
 
-    // POST api/randevular
-    // Başarılıysa 201 Created + Location başlığı (GET api/randevular/{id}).
-    // Kurallara uymuyorsa (çakışma, müsaitlik, izin...) 400 + ProblemDetails, detail alanında neden.
+    // POST api/randevular: başarılıysa 201, kurala takılırsa 400 dönüyor
     [HttpPost]
     [ProducesResponseType<RandevuDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -56,15 +56,17 @@ public class RandevularApiController : ApiControllerBase
         var istek = new RandevuIstegi(dto.EvcilHayvanId!.Value, dto.HizmetId!.Value, dto.VeterinerId!.Value,
             dto.Baslangic!.Value, dto.SahipNotu);
 
-        // MVC formu ve MCP aracı da aynı metodu çağırır: iş kuralları tek yerde
+        // MVC formuyla aynı servis metodunu kullanıyoruz
         var sonuc = await _randevular.OlusturAsync(istek, yapan);
         if (!sonuc.Basarili)
             return IsKuraliHatasi("Randevu oluşturulamadı", sonuc.Hata!);
 
+        // Oluşan randevuyu detaylarıyla tekrar okuyup döndürüyoruz
         var r = await Detayli(_randevular.ErisilebilirRandevular(yapan)).FirstAsync(x => x.Id == sonuc.Veri!.Id);
         return CreatedAtAction(nameof(Getir), new { id = r.Id }, DtoDonusumleri.RandevuDto(r));
     }
 
+    // DTO için gereken hizmet, hayvan ve hekim bilgilerini ekliyoruz
     private static IQueryable<Randevu> Detayli(IQueryable<Randevu> sorgu) => sorgu.AsNoTracking()
         .Include(r => r.Hizmet)
         .Include(r => r.EvcilHayvan)

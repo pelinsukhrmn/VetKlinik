@@ -1,6 +1,7 @@
 @model HekimPaneliModel
 @{
     ViewData["Title"] = "Randevu Paneli";
+    // Filtre sekmeleri, bazılarının yanında sayı rozeti çıkıyor
     var sekmeler = new (string Kod, string Baslik, int? Sayi)[]
     {
         ("bugun", "Bugün", null),
@@ -11,6 +12,7 @@
     };
 }
 
+@* Üst bant: bugünün tarihi ve bekleyen iş sayaçları *@
 <header class="vk-hekim-bant">
     <div>
         <span class="vk-hekim-tarih">@DateTime.Today.ToString("dd MMMM yyyy, dddd")</span>
@@ -27,6 +29,7 @@
     </div>
 </header>
 
+@* Seçili filtre aktif sekme olarak işaretleniyor *@
 <nav class="vk-segment mb-4" aria-label="Randevu filtresi">
     @foreach (var s in sekmeler)
     {
@@ -41,5 +44,6 @@
     }
 </nav>
 
+@* Randevular ajanda görünümünde, red nedeni için modal *@
 <partial name="_RandevuAjanda" model="Model.Tablo" />
 <partial name="_RedModal" />

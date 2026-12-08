@@ -5,9 +5,11 @@
 
 <h1 class="h3 mb-3">Aşı Şablonunu Düzenle</h1>
 
+@* Şablon düzenleme formu *@
 <form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="kart vk-form-kagidi" style="max-width: 36rem;">
     <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
 
+    @* Aşı adı ve hayvan türü yan yana *@
     <div class="row">
         <div class="col-sm-7 mb-3">
             <label asp-for="AsiAdi" class="form-label"></label>
@@ -17,6 +19,7 @@
         <div class="col-sm-5 mb-3">
             <label asp-for="Tur" class="form-label"></label>
             <select asp-for="Tur" class="form-select">
+                @* Tür seçenekleri enum değerlerinden dolduruluyor *@
                 @foreach (var t in Enum.GetValues<HayvanTuru>())
                 {
                     <option value="@t">@TurkceAdlar.Tur(t)</option>
@@ -25,6 +28,7 @@
         </div>
     </div>
 
+    @* Boş bırakılırsa aşı tek dozluk sayılıyor *@
     <div class="mb-3">
         <label asp-for="TekrarAraligiGun" class="form-label"></label>
         <input asp-for="TekrarAraligiGun" class="form-control" />
@@ -38,6 +42,7 @@
         <span asp-validation-for="Aciklama" class="text-danger small"></span>
     </div>
 
+    @* Şablonun aktif olup olmadığı *@
     <div class="form-check mb-4">
         <input asp-for="AktifMi" class="form-check-input" />
         <label asp-for="AktifMi" class="form-check-label"></label>
@@ -47,6 +52,7 @@
     <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
 </form>
 
+@* İstemci tarafı doğrulama betikleri *@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }

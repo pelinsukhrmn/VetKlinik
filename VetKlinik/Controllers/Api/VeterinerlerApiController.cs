@@ -8,7 +8,7 @@ using VetKlinik.Services;
 
 namespace VetKlinik.Controllers.Api;
 
-// Hekim listesi ve uygun saatler herkese açık bilgidir (klinik web sitesinde de görünür)
+// Hekim listesi ve uygun saatler herkese açık
 [Route("api/veterinerler")]
 [AllowAnonymous]
 public class VeterinerlerApiController : ApiControllerBase
@@ -22,14 +22,12 @@ public class VeterinerlerApiController : ApiControllerBase
         _randevular = randevular;
     }
 
-    // GET api/veterinerler
-    // GET api/veterinerler?hizmetId=3
-    // GET api/veterinerler?uzmanlik=cerrahi
+    // GET api/veterinerler: hizmete ya da uzmanlığa göre süzülebiliyor
     [HttpGet]
     [ProducesResponseType<List<VeterinerDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<List<VeterinerDto>>> Listele(int? hizmetId, string? uzmanlik)
     {
-        // LINQ filtreleme: parametre verilmişse sorguya Where eklenir, hepsi tek SQL sorgusuna çevrilir
+        // Parametre verilmişse sorguya filtre ekliyoruz
         var sorgu = _db.Veterinerler.AsNoTracking();
 
         if (hizmetId is int hId)
@@ -37,11 +35,12 @@ public class VeterinerlerApiController : ApiControllerBase
 
         if (!string.IsNullOrWhiteSpace(uzmanlik))
         {
-            // SQLite'ın LIKE'ı Türkçe harflerde büyük/küçük harf duyarlı olabilir; kullanıcı yazdığı gibi aranır
+            // Uzmanlık adında yazılan metni LIKE ile arıyoruz
             var aranan = $"%{uzmanlik.Trim()}%";
             sorgu = sorgu.Where(v => v.Uzmanliklar.Any(u => EF.Functions.Like(u.Ad, aranan)));
         }
 
+        // Gerekli alanları çekip DTO'ya çeviriyoruz
         var liste = await sorgu
             .OrderBy(v => v.Kullanici!.Ad).ThenBy(v => v.Kullanici!.Soyad)
             .Select(v => new
@@ -58,8 +57,7 @@ public class VeterinerlerApiController : ApiControllerBase
             .ToList();
     }
 
-    // GET api/veterinerler/uygun?hizmetId=1&tarih=2026-12-10
-    // Belirli bir tarihte, seçilen hizmet için boş saati olan hekimler. Hesap randevu formuyla aynı servisten.
+    // GET api/veterinerler/uygun: seçilen gün ve hizmet için boş saati olan hekimler
     [HttpGet("uygun")]
     [ProducesResponseType<UygunHekimlerCevabi>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -69,13 +67,14 @@ public class VeterinerlerApiController : ApiControllerBase
         if (tarih is not DateOnly gun)
             return IsKuraliHatasi("Eksik parametre", "tarih parametresi zorunludur (örn. 2026-12-10).");
 
+        // Hizmet yoksa ya da pasifse 404
         var hizmet = await _db.Hizmetler.AsNoTracking().FirstOrDefaultAsync(h => h.Id == hizmetId && h.AktifMi);
         if (hizmet is null)
             return NotFound();
 
         var saatler = await _randevular.BosSaatleriGetirAsync(hizmetId, gun);
 
-        // Hekime göre gruplama (LINQ GroupBy)
+        // Boş saatleri hekime göre grupluyoruz
         var hekimler = saatler
             .GroupBy(s => new { s.VeterinerId, s.VeterinerAdi })
             .Select(g => new UygunHekimDto(g.Key.VeterinerId, g.Key.VeterinerAdi,

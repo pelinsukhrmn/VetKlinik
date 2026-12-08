@@ -2,10 +2,7 @@ using System.Text;
 
 namespace VetKlinik.Services;
 
-// Onaylı randevu için .ics (iCalendar, RFC 5545) dosyası üretir.
-// Saatler UTC'ye çevrilip sonuna "Z" yazılır. TZID=Europe/Istanbul kullansaydık standart,
-// dosyanın içine saat dilimini tarif eden ayrı bir VTIMEZONE bloğu da istiyor;
-// UTC her takvim programında (Google, Outlook, Apple) tek satırla doğru çalışıyor.
+// Onaylı randevu için takvime eklenebilen .ics dosyası, saatler UTC olarak yazılıyor
 public static class TakvimDosyasi
 {
     private static readonly TimeZoneInfo Istanbul = IstanbulSaatDilimi();
@@ -13,6 +10,7 @@ public static class TakvimDosyasi
     public static string Olustur(int randevuId, DateTime baslangic, DateTime bitis,
         string baslik, string aciklama, DateTime olusturma)
     {
+        // Takvim başlığı ve etkinlik satırları
         var sb = new StringBuilder();
         Satir(sb, "BEGIN:VCALENDAR");
         Satir(sb, "VERSION:2.0");
@@ -20,8 +18,9 @@ public static class TakvimDosyasi
         Satir(sb, "CALSCALE:GREGORIAN");
         Satir(sb, "METHOD:PUBLISH");
         Satir(sb, "BEGIN:VEVENT");
-        // UID sabit: dosya tekrar indirilirse takvim programı aynı etkinliği günceller, kopya açmaz
+        // UID sabit, dosya tekrar indirilince kopya yerine aynı etkinlik güncellensin
         Satir(sb, $"UID:randevu-{randevuId}@vetklinik");
+        // Tarihler ve etkinlik bilgileri
         Satir(sb, $"DTSTAMP:{Utc(olusturma)}");
         Satir(sb, $"DTSTART:{Utc(baslangic)}");
         Satir(sb, $"DTEND:{Utc(bitis)}");
@@ -33,12 +32,12 @@ public static class TakvimDosyasi
         return sb.ToString();
     }
 
-    // Veritabanındaki saatler İstanbul yerel saatidir
+    // Veritabanındaki İstanbul saatini UTC'ye çeviriyoruz
     public static string Utc(DateTime yerel) =>
         TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(yerel, DateTimeKind.Unspecified), Istanbul)
             .ToString("yyyyMMdd'T'HHmmss'Z'");
 
-    // Metin alanlarında \ ; , ve satır sonu özel anlam taşır, kaçırılmalı
+    // Metindeki özel karakterleri ve satır sonlarını kaçırıyoruz
     private static string Kacir(string metin) => metin
         .Replace("\\", "\\\\")
         .Replace(";", "\\;")
@@ -46,13 +45,13 @@ public static class TakvimDosyasi
         .Replace("\r\n", "\\n")
         .Replace("\n", "\\n");
 
-    // Standart: satırlar CRLF ile biter ve 75 bayttan uzun satır bölünür
-    // (devam satırı bir boşlukla başlar). Türkçe harfler UTF-8'de 2 bayt olduğu için bayt sayıyoruz.
+    // Satırı CRLF ile bitiriyor, 75 baytı geçen satırı bölüyoruz
     private static void Satir(StringBuilder sb, string satir)
     {
         var bayt = 0;
         foreach (var c in satir)
         {
+            // Türkçe harfler 2 bayt tuttuğu için karakter değil bayt sayıyoruz
             var uzunluk = Encoding.UTF8.GetByteCount(c.ToString());
             if (bayt + uzunluk > 74)
             {
@@ -67,7 +66,7 @@ public static class TakvimDosyasi
 
     private static TimeZoneInfo IstanbulSaatDilimi()
     {
-        // .NET 6+ Windows'ta da IANA adını tanır; tanımazsa Windows adını deneriz
+        // Önce IANA adını, bulunamazsa Windows adını deniyoruz
         try { return TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul"); }
         catch (TimeZoneNotFoundException) { return TimeZoneInfo.FindSystemTimeZoneById("Turkey Standard Time"); }
     }

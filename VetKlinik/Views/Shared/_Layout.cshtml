@@ -1,13 +1,13 @@
 ﻿@using VetKlinik.Models
 @{
-    // Menüde bulunulan sayfayı işaretlemek için
+    // Menüde açık olan sayfayı aktif göstermek için controller ve area'yı alıyoruz
     var kontrolcu = ViewContext.RouteData.Values["controller"]?.ToString();
     var alan = ViewContext.RouteData.Values["area"]?.ToString();
     string Aktif(string c, string? a = null) =>
         string.Equals(kontrolcu, c, StringComparison.OrdinalIgnoreCase) && string.Equals(alan ?? "", a ?? "", StringComparison.OrdinalIgnoreCase)
             ? "nav-link active" : "nav-link";
 
-    // Her bölümün kendi vurgu rengi ve zemini var (site.css: .bolum-...)
+    // Body'ye bölüm sınıfı veriyoruz, her bölümün rengi site.css'te ayrı
     var bolum = alan switch
     {
         "Admin" => "admin",
@@ -30,6 +30,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - VetKlinik</title>
     <script type="importmap"></script>
+    @* Google Fonts, Bootstrap ve kendi stil dosyalarımız *@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Open+Sans:wght@400;600;700&display=swap" />
@@ -39,6 +40,7 @@
 </head>
 <body class="bolum-@bolum">
     <header class="container pt-3 mb-4">
+        @* Üst menü, küçük ekranda açılır kapanır oluyor *@
         <nav class="navbar navbar-expand-md navbar-light vk-nav">
             <div class="container-fluid px-0">
                 <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
@@ -53,6 +55,7 @@
                         <li class="nav-item">
                             <a class="@Aktif("Home")" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
                         </li>
+                        @* Menü öğeleri giriş durumuna ve role göre ekleniyor *@
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
@@ -73,6 +76,7 @@
                                 <a class="@Aktif("HekimPaneli")" asp-area="" asp-controller="HekimPaneli" asp-action="Index">Randevu Paneli</a>
                             </li>
                         }
+                        @* Admin area'sındaki tüm sayfalarda Yönetim aktif kalıyor *@
                         @if (User.IsInRole(Roller.Admin))
                         {
                             <li class="nav-item">
@@ -88,11 +92,13 @@
 
     <div class="container">
         <main role="main" class="pb-4">
+            @* TempData mesajları sayfa içeriğinin üstünde *@
             <partial name="_Bildirim" />
             @RenderBody()
         </main>
     </div>
 
+    @* Alt bilgi *@
     <footer class="border-top footer text-muted small">
         <div class="container d-flex justify-content-between">
             <span>&copy; @DateTime.Today.Year VetKlinik<span class="d-none d-sm-inline"> &middot; Veteriner Kliniği Randevu ve Hasta Takip Sistemi</span></span>
@@ -100,6 +106,7 @@
         </div>
     </footer>
 
+    @* Ortak scriptler, sayfaya özel olanlar Scripts section'ından geliyor *@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

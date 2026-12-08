@@ -3,6 +3,7 @@ using VetKlinik.Models.Enums;
 
 namespace VetKlinik.Models.Entities;
 
+// Hayvan, hekim ve hizmeti birbirine bağlayan randevu kaydı
 public class Randevu
 {
     public int Id { get; set; }
@@ -19,12 +20,13 @@ public class Randevu
     public DateTime Baslangic { get; set; }
     public DateTime Bitis { get; set; }
 
-    // Randevu oluşturulduğu andaki değerler (hizmet fiyatı sonradan değişse de korunur)
+    // Oluşturulduğu andaki süre ve ücret, hizmet fiyatı değişse de korunuyor
     public int SureDakika { get; set; }
     public decimal Ucret { get; set; }
 
     public RandevuDurumu Durum { get; set; } = RandevuDurumu.Bekliyor;
 
+    // Sahibin hekime notu ve hekimin red nedeni
     [StringLength(500)]
     public string? SahipNotu { get; set; }
 
@@ -33,6 +35,7 @@ public class Randevu
 
     public DateTime OlusturulmaTarihi { get; set; } = DateTime.Now;
 
+    // Muayene notu ve durum değişikliklerinin geçmişi
     public MuayeneNotu? MuayeneNotu { get; set; }
     
     public ICollection<RandevuDurumGecmisi> DurumGecmisi { get; set; } = new List<RandevuDurumGecmisi>();

@@ -1,5 +1,6 @@
 @model List<EvcilHayvanKart>
 @{
+    // Üyeyse başlık ve açıklama metni ona göre değişiyor
     var uyeMi = User.IsInRole(Roller.Uye);
     ViewData["Title"] = uyeMi ? "Hayvanlarım" : "Hayvanlar";
 }
@@ -13,12 +14,14 @@
                     : "Erişebildiğiniz hastaların listesi.")
         </p>
     </div>
+    @* Liste doluysa başlıkta da ekleme butonu var *@
     @if (uyeMi && Model.Count > 0)
     {
         <a asp-action="Create" class="btn btn-primary">+ Yeni hayvan</a>
     }
 </header>
 
+@* Üye olmayan için liste boşsa boş durum mesajı *@
 @if (Model.Count == 0 && !uyeMi)
 {
     <div class="vk-bos">
@@ -31,9 +34,11 @@ else
     <div class="row g-4">
         @foreach (var h in Model)
         {
+            @* Her hayvan polaroid tarzı bir kartta *@
             <div class="col-sm-6 col-lg-4 col-xl-3">
                 <a asp-action="Details" asp-route-id="@h.Id" class="vk-polaroid">
                     <div class="vk-polaroid-foto">
+                        @* Fotoğraf yoksa adının baş harfini gösteriyoruz *@
                         @if (!string.IsNullOrEmpty(h.FotografYolu))
                         {
                             <img src="@h.FotografYolu" alt="@h.Ad" />
@@ -51,6 +56,7 @@ else
                             <span><partial name="_Ikon" model="@("kalp")" />@TurkceAdlar.Yas(h.DogumTarihi)</span>
                             <span><partial name="_Ikon" model="@("terazi")" />@h.Kilo.ToString("0.##") kg</span>
                         </div>
+                        @* Başkasının hayvanıysa sahibinin adı da yazılıyor *@
                         @if (!h.KendisininMi)
                         {
                             <p class="small mt-2 mb-0">Sahibi: @h.SahipAdi</p>
@@ -61,7 +67,7 @@ else
         }
         @if (uyeMi)
         {
-            @* Listenin sonunda her zaman "yeni ekle" kartı; liste boşken tek kart bu olur *@
+            @* Sona her zaman yeni ekle kartı koyuyoruz, liste boşsa tek kart bu *@
             <div class="col-sm-6 col-lg-4 col-xl-3">
                 <a asp-action="Create" class="vk-polaroid vk-polaroid-yeni">
                     <span class="vk-yeni-arti"><partial name="_Ikon" model="@("arti")" /></span>

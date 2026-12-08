@@ -4,7 +4,7 @@
 
 <div class="mb-3">
     <label asp-for="AsiSablonuId" class="form-label"></label>
-    @* data-gun: şablonun tekrar aralığı; asi-formu.js sonraki dozu bununla önerir *@
+    @* data-gun ile tekrar aralığını JS'e veriyoruz, sonraki doz ona göre öneriliyor *@
     <select asp-for="AsiSablonuId" class="form-select">
         @foreach (var s in Model.Sablonlar)
         {
@@ -17,12 +17,14 @@
     <span asp-validation-for="AsiSablonuId" class="text-danger small"></span>
 </div>
 
+@* Şablon seçilmezse aşı adı elle yazılıyor *@
 <div class="mb-3" id="asiAdiAlani">
     <label asp-for="AsiAdi" class="form-label"></label>
     <input asp-for="AsiAdi" class="form-control" placeholder="örn. İç parazit" />
     <span asp-validation-for="AsiAdi" class="text-danger small"></span>
 </div>
 
+@* Yapılma tarihi bugünden ileri olamıyor *@
 <div class="row">
     <div class="col-sm-6 mb-3">
         <label asp-for="YapilmaTarihi" class="form-label"></label>
@@ -37,6 +39,7 @@
     </div>
 </div>
 
+@* İsteğe bağlı not alanı *@
 <div class="mb-4">
     <label asp-for="Notlar" class="form-label"></label>
     <textarea asp-for="Notlar" class="form-control" rows="2" placeholder="örn. Seri no, uygulayan klinik"></textarea>

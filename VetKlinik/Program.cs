@@ -11,20 +11,21 @@ using VetKlinik.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// SQLite bağlantısı appsettings'ten okunuyor
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(connectionString));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
+// Identity ayarları ve roller
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     {
         // E-posta gönderici olmadığı için hesap onayı istenmiyor
         options.SignIn.RequireConfirmedAccount = false;
         options.User.RequireUniqueEmail = true;
 
-        // Kayıt olan kullanıcılar için şifre kuralı.
-        // Admin hesabı bu kurala takılmaz, çünkü şifresi tohumlama sırasında doğrudan atanır.
+        // Kayıt şifre kuralı, admin şifresi tohumlamada atandığı için buna takılmıyor
         options.Password.RequiredLength = 6;
         options.Password.RequireDigit = true;
         options.Password.RequireLowercase = true;
@@ -33,11 +34,10 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     })
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
-    // "Passwords must have at least one digit" gibi mesajlar yerine Türkçeleri
+    // Identity hata mesajlarını Türkçe veriyoruz
     .AddErrorDescriber<TurkceIdentityHatalari>();
 
-// /api altındaki isteklerde giriş sayfasına yönlendirme (302) yerine doğru HTTP kodu dönsün:
-// oturum yoksa 401, yetki yoksa 403. Tarayıcı sayfalarında eski davranış (yönlendirme) sürer.
+// /api isteklerinde yönlendirme yerine 401 ve 403 dönüyoruz
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.Events.OnRedirectToLogin = context =>
@@ -58,39 +58,36 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 });
 
-// MCP istemcileri ve API araçları için ikinci kimlik doğrulama şeması: "Authorization: Bearer vk_..."
-// Varsayılan şema Identity'nin çerezi olarak kalır; bu şema sadece açıkça istendiği yerde kullanılır.
+// MCP ve API için Bearer erişim anahtarıyla çalışan ikinci kimlik doğrulama şeması
 builder.Services.AddScoped<IErisimAnahtariService, ErisimAnahtariService>();
 builder.Services.AddAuthentication()
     .AddScheme<AuthenticationSchemeOptions, ErisimAnahtariHandler>(ErisimAnahtariHandler.Sema, null);
 
 builder.Services.AddAuthorization(options =>
 {
-    // /mcp ucu sadece erişim anahtarıyla açılır (tarayıcı çereziyle değil)
+    // /mcp ucu çerezle değil, sadece erişim anahtarıyla açılıyor
     options.AddPolicy("McpErisimi", policy => policy
         .AddAuthenticationSchemes(ErisimAnahtariHandler.Sema)
         .RequireAuthenticatedUser());
 });
 
+// Uygulama servisleri
 builder.Services.AddScoped<IRandevuService, RandevuService>();
 builder.Services.AddScoped<IEvcilHayvanService, EvcilHayvanService>();
 
-// MCP sunucusu (ModelContextProtocol.AspNetCore). Araçlar HttpContext'teki kullanıcıyı okur.
-// Stateless: her istek kendi HttpContext'iyle (ve kendi kullanıcısıyla) bağımsız işlenir, oturum tutulmaz.
+// Durumsuz çalışan MCP sunucusu, araçlar kullanıcıyı HttpContext'ten okuyor
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddMcpServer()
     .WithHttpTransport(options => options.Stateless = true)
     .WithTools<VetKlinikAraclari>();
 
-// .NET 10'un yerleşik OpenAPI belgesi: /openapi/v1.json (sadece geliştirme ortamında yayınlanır)
+// Geliştirme ortamında /openapi/v1.json belgesi yayınlanıyor
 builder.Services.AddOpenApi();
 builder.Services.AddControllersWithViews(options =>
 {
-    // Model binding'in kendi ürettiği İngilizce mesajlar ("The value 'abc' is not valid for Kilo.").
-    // ValueMustBeANumber istemci tarafında da kullanılır (data-val-number).
+    // Model binding'in İngilizce hata mesajlarını Türkçeleştiriyoruz
     var m = options.ModelBindingMessageProvider;
-    // Parametre alan adı değil, girilen değerdir (boş gönderimde ""). Alan adlı sürümü
-    // her özellik için TurkceZorunluMesajSaglayici kurar; bu yalnızca yedek mesajdır.
+    // Bu yalnızca yedek mesaj, alan adlı sürümü TurkceZorunluMesajSaglayici veriyor
     m.SetValueMustNotBeNullAccessor(_ => "Bu alan boş bırakılamaz.");
     m.SetAttemptedValueIsInvalidAccessor((deger, alan) => $"'{deger}' değeri {alan} için geçerli değil.");
     m.SetNonPropertyAttemptedValueIsInvalidAccessor(deger => $"'{deger}' değeri geçerli değil.");
@@ -103,19 +100,17 @@ builder.Services.AddControllersWithViews(options =>
     m.SetMissingKeyOrValueAccessor(() => "Değer girilmesi zorunludur.");
     m.SetMissingRequestBodyRequiredValueAccessor(() => "İstek gövdesi boş olamaz.");
 
-    // Örtük [Required] (int, enum, DateOnly, TimeOnly...), mesajsız [Required] ve boş gönderilen
-    // değer tipli alanlar için alan adlı Türkçe mesaj. Ayrıntı sınıfın açıklamasında.
+    // Değer tipli ve mesajsız zorunlu alanlar için alan adlı Türkçe mesaj
     options.ModelMetadataDetailsProviders.Add(new VetKlinik.Models.TurkceZorunluMesajSaglayici());
 });
 
-// Bozuk JSON gönderilince ayrıştırıcının İngilizce iç mesajı ("'b' is an invalid start...")
-// istemciye gösterilmez; yerine model binding'in Türkçe mesajı kullanılır.
+// Bozuk JSON'da İngilizce ayrıştırıcı mesajı istemciye gösterilmiyor
 builder.Services.Configure<JsonOptions>(options => options.AllowInputFormatterExceptionMessages = false);
 
-// REST API hata cevaplarındaki (ProblemDetails) İngilizce başlıklar
+// REST API hata cevaplarındaki başlıkları Türkçe yapıyoruz
 builder.Services.Configure<ApiBehaviorOptions>(options =>
 {
-    // NotFound(), Unauthorized() gibi gövdesiz cevaplara eklenen başlıklar
+    // Gövdesiz hata cevaplarına eklenen başlıklar
     var basliklar = new Dictionary<int, string>
     {
         [400] = "Geçersiz istek",
@@ -133,8 +128,7 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
         if (options.ClientErrorMapping.TryGetValue(kod, out var bilgi))
             bilgi.Title = baslik;
 
-    // [ApiController]'ın doğrulama hatasında döndürdüğü 400 cevabı: alan mesajları zaten Türkçe,
-    // yalnızca "One or more validation errors occurred." başlığını değiştiriyoruz.
+    // Doğrulama hatasında dönen 400 cevabının başlığını değiştiriyoruz
     var varsayilan = options.InvalidModelStateResponseFactory;
     options.InvalidModelStateResponseFactory = context =>
     {
@@ -143,8 +137,7 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
         {
             ayrinti.Title = "Gönderilen bilgilerde hata var.";
 
-            // JSON okunamadığında hata mesajsız (yalnızca exception) kaydedilir ve framework
-            // "The input was not valid." yazar. Mesajsız hatalara Türkçe açıklama veriyoruz.
+            // Mesajsız kalan hatalara (okunamayan JSON gibi) Türkçe açıklama yazıyoruz
             foreach (var (alan, kayit) in context.ModelState)
             {
                 if (kayit.Errors.Count == 0 || !ayrinti.Errors.ContainsKey(alan))
@@ -162,12 +155,13 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
 
 var app = builder.Build();
 
-// Veritabanını güncelle ve başlangıç verilerini ekle
+// Veritabanını güncelleyip başlangıç verilerini ekliyoruz
 using (var scope = app.Services.CreateScope())
 {
     await VeriTohumlayici.TohumlaAsync(scope.ServiceProvider);
 }
 
+// Ortama göre hata sayfası ve OpenAPI ayarı
 if (app.Environment.IsDevelopment())
 {
     app.UseMigrationsEndPoint();
@@ -179,18 +173,16 @@ else
     app.UseHsts();
 }
 
-// 404, 403 gibi gövdesiz cevaplarda Türkçe hata sayfası gösterilir (HataController).
-// API ve MCP istemcileri HTML değil, durum kodunu beklediği için onlar hariç tutulur.
+// API ve MCP dışındaki isteklerde 404, 403 için Türkçe hata sayfası gösteriliyor
 app.UseWhen(
     context => !context.Request.Path.StartsWithSegments("/api") && !context.Request.Path.StartsWithSegments("/mcp"),
     dal => dal.UseStatusCodePagesWithReExecute("/Hata/{0}"));
 
 app.UseHttpsRedirection();
-// Çalışırken yüklenen dosyalar (hayvan fotoğrafları) için gerekli.
-// MapStaticAssets sadece derleme anında var olan dosyaları sunar.
+// Sonradan yüklenen hayvan fotoğrafları için UseStaticFiles gerekiyor
 app.UseStaticFiles();
 
-// Uygulamanın dili bilgisayarın ayarına bağlı kalmasın: sayı, tarih ve para birimi Türkçe biçimde
+// Sayı, tarih ve para birimi her bilgisayarda Türkçe biçimde görünsün
 var turkce = new CultureInfo("tr-TR");
 app.UseRequestLocalization(new RequestLocalizationOptions
 {
@@ -201,13 +193,13 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 
 app.UseRouting();
 
-// Önce kim olduğu (authentication), sonra neye yetkisi olduğu (authorization)
+// Önce kimlik doğrulama, sonra yetkilendirme
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
 
-// Area rotası varsayılan rotadan önce gelmeli: /Admin/Hizmetler -> Admin area'sı, Hizmetler controller'ı
+// Area rotası varsayılan rotadan önce tanımlanmalı
 app.MapControllerRoute(
     name: "areas",
     pattern: "{area:exists}/{controller=Panel}/{action=Index}/{id?}")
@@ -221,7 +213,7 @@ app.MapControllerRoute(
 app.MapRazorPages()
    .WithStaticAssets();
 
-// MCP ucu: http://localhost:5204/mcp  (Streamable HTTP). Anahtarsız istek 401 alır.
+// MCP ucu /mcp adresinde, anahtarsız istek 401 alıyor
 app.MapMcp("/mcp").RequireAuthorization("McpErisimi");
 
 app.Run();

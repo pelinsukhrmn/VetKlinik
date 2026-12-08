@@ -1,4 +1,5 @@
 @model RandevuTabloModel
+@* Randevu tablosu, hangi sütunların görüneceğini model belirliyor *@
 
 @if (Model.Satirlar.Count == 0)
 {
@@ -8,6 +9,7 @@ else
 {
     <div class="table-responsive">
         <table class="table table-hover align-middle">
+            @* Başlıktaki isteğe bağlı sütunlar satırlardakiyle aynı koşulda *@
             <thead>
                 <tr>
                     <th>Tarih / saat</th>
@@ -23,6 +25,7 @@ else
             <tbody>
                 @foreach (var r in Model.Satirlar)
                 {
+                    @* Her satır bir randevu *@
                     <tr>
                         <td class="text-nowrap">
                             @r.Baslangic.ToString("dd.MM.yyyy ddd")<br />
@@ -37,6 +40,7 @@ else
                         @if (Model.HekimSutunu) { <td>@r.HekimAdi</td> }
                         <td class="text-end text-nowrap">@r.Ucret.ToString("C")</td>
                         <td><partial name="_RandevuDurumRozeti" model="r.Durum" /></td>
+                        @* İşlem butonları ortak partial'dan *@
                         <td class="text-end text-nowrap">
                             <partial name="_RandevuIslemleri" model="r" view-data='new ViewDataDictionary(ViewData) { ["Islem"] = Model.IslemSutunu }' />
                         </td>

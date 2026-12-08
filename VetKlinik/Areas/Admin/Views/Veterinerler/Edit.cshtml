@@ -7,10 +7,12 @@
 
 <div class="row">
     <div class="col-lg-8">
+        @* Giriş e-postası bu formda değiştirilmiyor, sadece gösteriliyor *@
         <p class="text-muted">Giriş e-postası: <strong>@Model.KayitliEmail</strong></p>
 
         <form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="kart vk-form-kagidi">
             <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+            @* Ortak hekim alanları *@
             <partial name="_Form" model="Model" />
             <button type="submit" class="btn btn-primary">Kaydet</button>
             <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>

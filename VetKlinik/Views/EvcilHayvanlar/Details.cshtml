@@ -3,9 +3,11 @@
     var h = Model.Hayvan;
     ViewData["Title"] = h.Ad;
 
+    // Uyarı kutusu için gecikmiş ve yaklaşan aşıları ayırıyoruz
     var gecikmis = Model.Asilar.Where(a => a.Durum == AsiDurumu.Gecikmis).ToList();
     var yaklasan = Model.Asilar.Where(a => a.Durum == AsiDurumu.Yaklasiyor).ToList();
 
+    // Ortak randevu tablosu, hayvan sütunu olmadan kullanılıyor
     var randevuTablosu = new RandevuTabloModel
     {
         Satirlar = Model.Randevular,
@@ -14,6 +16,7 @@
     };
 }
 
+@* Profil kartı: fotoğraf, temel bilgiler ve işlem butonları *@
 <section class="vk-profil">
     <div class="vk-profil-kapak"></div>
     <div class="vk-profil-govde">
@@ -33,6 +36,7 @@
                     <h1 class="mb-0">@h.Ad</h1>
                     <p class="text-muted mb-0">@TurkceAdlar.Tur(h.Tur)@(string.IsNullOrEmpty(h.Irk) ? "" : $" · {h.Irk}") &middot; Sahibi: @Model.SahipAdi</p>
                 </div>
+                @* Butonlar yetkiye göre gösteriliyor *@
                 <div class="d-flex flex-wrap gap-1">
                     @if (Model.RandevuAlabilir)
                     {
@@ -45,6 +49,7 @@
                     }
                 </div>
             </div>
+            @* Doğum, yaş, kilo ve aşı sayısı özetleri *@
             <dl class="vk-olculer">
                 <div><dt>Doğum tarihi</dt><dd>@h.DogumTarihi.ToString("dd.MM.yyyy")</dd></div>
                 <div><dt>Yaş</dt><dd>@TurkceAdlar.Yas(h.DogumTarihi)</dd></div>
@@ -56,7 +61,7 @@
 </section>
 
 <div class="row g-4 mt-1">
-@* ---------------- Aşılar ---------------- *@
+@* Aşı takvimi bölümü *@
 <section class="col-lg-6">
     <div class="kart h-100">
         <div class="d-flex justify-content-between align-items-center mb-3">
@@ -67,6 +72,7 @@
             }
         </div>
 
+        @* Gecikmiş varsa kırmızı, sadece yaklaşan varsa sarı uyarı *@
         @if (gecikmis.Count > 0 || yaklasan.Count > 0)
         {
             <div class="alert @(gecikmis.Count > 0 ? "alert-danger" : "alert-warning") py-2 small">
@@ -90,7 +96,7 @@
             <ol class="vk-zaman list-unstyled mb-0">
                 @foreach (var a in Model.Asilar)
                 {
-                    // Renk + metin birlikte: renk körü kullanıcı da durumu okuyabilir
+                    // Aşı durumuna göre nokta ve rozet rengini seçiyoruz
                     var renk = a.Durum switch
                     {
                         AsiDurumu.Gecikmis => "danger",
@@ -107,6 +113,7 @@
                                     Yapıldı: @a.YapilmaTarihi.ToString("dd.MM.yyyy")
                                     &middot; Sonraki doz: @(a.SonrakiDozTarihi?.ToString("dd.MM.yyyy") ?? "-")
                                 </div>
+                                @* Not girildiyse altında gösteriliyor *@
                                 @if (!string.IsNullOrEmpty(a.Notlar))
                                 {
                                     <div class="small">@a.Notlar</div>
@@ -116,7 +123,7 @@
                             {
                                 <div class="text-nowrap">
                                     <a asp-controller="AsiKayitlari" asp-action="Edit" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
-                                    @* Soru metni data-soru'da: aşı adında ' olsa bile JavaScript bozulmaz *@
+                                    @* Onay sorusunu data-soru'ya koyduk, tırnaklı adlarda JS bozulmasın *@
                                     <form asp-controller="AsiKayitlari" asp-action="Delete" asp-route-id="@a.Id" method="post" class="d-inline"
                                           data-soru="@a.AsiAdi (@a.YapilmaTarihi.ToString("dd.MM.yyyy")) kaydı silinsin mi?"
                                           onsubmit="return confirm(this.dataset.soru);">
@@ -132,10 +139,11 @@
     </div>
 </section>
 
-@* ---------------- Kilo takibi ---------------- *@
+@* Kilo takibi bölümü *@
 <section class="col-lg-6">
   <div class="kart h-100">
     <h2 class="h5 mb-3"><partial name="_Ikon" model="@("grafik")" /> Kilo takibi</h2>
+    @* İki ölçümden az varsa grafik yerine bilgi yazıyoruz *@
     @if (Model.KiloNoktalari.Count < 2)
     {
         <p class="text-muted">
@@ -153,7 +161,7 @@
         </div>
         <p class="small text-muted mt-1 mb-1">● Sahip/kayıt güncellemesi &nbsp; ◆ Muayenede hekimin ölçtüğü</p>
 
-        @* Grafiği göremeyenler (ekran okuyucu, yazdırma) için aynı verinin tablo hali *@
+        @* Grafiği göremeyenler için aynı verinin tablo hali *@
         <details class="small">
             <summary>Ölçümleri tablo olarak göster</summary>
             <table class="table table-sm w-auto mt-2">
@@ -171,7 +179,7 @@
 </section>
 </div>
 
-@* ---------------- Randevu ve muayene geçmişi ---------------- *@
+@* Randevu ve muayene geçmişi *@
 <section class="mt-4">
     <h2 class="h5">Randevu ve muayene geçmişi</h2>
     <partial name="_RandevuTablosu" model="randevuTablosu" />
@@ -182,13 +190,13 @@
 @section Scripts {
     @if (Model.KiloNoktalari.Count >= 2)
     {
-        @* Sabit sürüm: CDN'deki kütüphane güncellense de sayfa aynı davranır *@
+        @* Chart.js'i sabit sürümle CDN'den çekiyoruz *@
         <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
         <script>
-            // Json.Serialize veriyi JavaScript için güvenli biçimde yazar (<, >, & gibi karakterler kaçırılır).
-            // Bu yüzden veri içinde script etiketi kapatan bir metin olsa bile sayfa bozulmaz (XSS'e karşı).
+            // Kilo noktalarını Json.Serialize ile güvenli şekilde JS'e aktarıyoruz
             var noktalar = @Json.Serialize(Model.KiloNoktalari);
 
+            // Tarihe göre kilo çizgi grafiği
             new Chart(document.getElementById('kiloGrafigi'), {
                 type: 'line',
                 data: {
@@ -201,7 +209,7 @@
                         fill: true,
                         backgroundColor: 'rgba(160, 200, 70, 0.15)',
                         tension: 0.2,
-                        // Muayene ölçümü: içi dolu koyu elmas; diğerleri: içi beyaz daire (renk + şekil)
+                        // Muayene ölçümleri dolu elmas, diğerleri beyaz daire olarak çiziliyor
                         pointStyle: noktalar.map(function (n) { return n.muayene ? 'rectRot' : 'circle'; }),
                         pointRadius: noktalar.map(function (n) { return n.muayene ? 6 : 4; }),
                         pointHoverRadius: 8,
@@ -214,7 +222,8 @@
                     maintainAspectRatio: false,
                     interaction: { mode: 'index', intersect: false },
                     plugins: {
-                        legend: { display: false },   // tek seri: başlık yeterli
+                        legend: { display: false },
+                        // Tek seri olduğu için lejantı kapattık, ipucunda muayene yazıyor
                         tooltip: {
                             callbacks: {
                                 label: function (c) {
@@ -224,6 +233,7 @@
                             }
                         }
                     },
+                    // Eksen sayılarını Türkçe biçimde gösteriyoruz
                     scales: {
                         y: {
                             title: { display: true, text: 'kg' },

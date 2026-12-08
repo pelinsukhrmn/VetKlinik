@@ -12,11 +12,12 @@ public record HizmetListeSatiri(
     int HekimSayisi,
     int RandevuSayisi);
 
-// Ekleme ve düzenleme formu. Entity yerine bu sınıf bağlanır (overposting'e karşı).
+// Ekleme/düzenleme formu, overposting olmasın diye entity yerine bunu bağlıyoruz
 public class HizmetFormModel
 {
     public int Id { get; set; }
 
+    // Hizmet adı zorunlu, açıklama isteğe bağlı
     [Required(ErrorMessage = "Hizmet adı zorunludur.")]
     [StringLength(100, ErrorMessage = "Hizmet adı en fazla 100 karakter olabilir.")]
     [Display(Name = "Hizmet adı")]
@@ -26,6 +27,7 @@ public class HizmetFormModel
     [Display(Name = "Açıklama")]
     public string? Aciklama { get; set; }
 
+    // Süre ve ücret belli aralıklarda olmalı
     [Required(ErrorMessage = "Süre zorunludur.")]
     [Range(5, 480, ErrorMessage = "Süre 5 ile 480 dakika arasında olmalıdır.")]
     [Display(Name = "Süre (dakika)")]

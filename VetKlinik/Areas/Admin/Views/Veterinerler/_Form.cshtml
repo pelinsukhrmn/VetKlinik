@@ -1,5 +1,6 @@
 @model VeterinerFormModel
 
+@* Ad ve soyad yan yana *@
 <div class="row">
     <div class="col-sm-6 mb-3">
         <label asp-for="Ad" class="form-label"></label>
@@ -13,18 +14,21 @@
     </div>
 </div>
 
+@* Unvan alanı *@
 <div class="mb-3">
     <label asp-for="Unvan" class="form-label"></label>
     <input asp-for="Unvan" class="form-control" placeholder="örn. Vet. Hek., Dr. Vet. Hek." />
     <span asp-validation-for="Unvan" class="text-danger small"></span>
 </div>
 
+@* Kısa biyografi *@
 <div class="mb-3">
     <label asp-for="Biyografi" class="form-label"></label>
     <textarea asp-for="Biyografi" class="form-control" rows="3"></textarea>
     <span asp-validation-for="Biyografi" class="text-danger small"></span>
 </div>
 
+@* Uzmanlık alanları checkbox ile seçiliyor *@
 <fieldset class="mb-3">
     <legend class="form-label fs-6">Uzmanlık alanları</legend>
     @foreach (var u in Model.UzmanlikSecenekleri)
@@ -37,6 +41,7 @@
     }
 </fieldset>
 
+@* Verebildiği hizmetler, pasif olanlar etiketleniyor *@
 <fieldset class="mb-4">
     <legend class="form-label fs-6">Verebildiği hizmetler</legend>
     @foreach (var h in Model.HizmetSecenekleri)

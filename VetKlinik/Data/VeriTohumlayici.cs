@@ -8,19 +8,21 @@ namespace VetKlinik.Data;
 
 public static class VeriTohumlayici
 {
-    // Ödev metninde istenen admin bilgileri
+    // Ödevde istenen admin giriş bilgileri
     private const string AdminEmail = "b241210104@sakarya.edu.tr";
     private const string AdminSifre = "sau";
 
+    // Uygulama açılırken veritabanını hazırlayıp örnek verileri ekliyoruz
     public static async Task TohumlaAsync(IServiceProvider services)
     {
         var db = services.GetRequiredService<ApplicationDbContext>();
         var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
         var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
 
-        // Bekleyen migration'ları uygular; veritabanı yoksa oluşturur
+        // Bekleyen migration'lar uygulanıyor, veritabanı yoksa oluşturuluyor
         await db.Database.MigrateAsync();
 
+        // Eksik rolleri oluşturuyoruz
         foreach (var rol in new[] { Roller.Admin, Roller.Veteriner, Roller.Uye })
         {
             if (!await roleManager.RoleExistsAsync(rol))
@@ -34,6 +36,7 @@ public static class VeriTohumlayici
 
     private static async Task AdminOlusturAsync(UserManager<ApplicationUser> userManager)
     {
+        // Admin yoksa oluşturuyoruz
         var admin = await userManager.FindByEmailAsync(AdminEmail);
         if (admin is null)
         {
@@ -46,8 +49,7 @@ public static class VeriTohumlayici
                 Soyad = "Yöneticisi"
             };
 
-            // "sau" şifre kuralına uymaz. Kural sadece şifre belirlenirken kontrol edildiği için
-            // özeti (hash) kendimiz hesaplayıp şifresiz CreateAsync ile kullanıcıyı oluşturuyoruz.
+            // "sau" şifre kuralına uymadığı için hash'i elle hesaplayıp şifresiz oluşturuyoruz
             admin.PasswordHash = userManager.PasswordHasher.HashPassword(admin, AdminSifre);
 
             var sonuc = await userManager.CreateAsync(admin);
@@ -56,10 +58,12 @@ public static class VeriTohumlayici
                     string.Join(", ", sonuc.Errors.Select(e => e.Description)));
         }
 
+        // Admin rolü yoksa ekleniyor
         if (!await userManager.IsInRoleAsync(admin, Roller.Admin))
             await userManager.AddToRoleAsync(admin, Roller.Admin);
     }
 
+    // Uzmanlık, hizmet, çalışma saati ve aşı şablonları boşsa dolduruluyor
     private static async Task KlinikVerileriAsync(ApplicationDbContext db)
     {
         if (!await db.UzmanlikAlanlari.AnyAsync())
@@ -69,7 +73,7 @@ public static class VeriTohumlayici
                     .Select(ad => new UzmanlikAlani { Ad = ad }));
         }
 
-        // Süre ve ücretler örnek değerlerdir; admin panelinden değiştirilebilir
+        // Süre ve ücretler örnek, admin panelinden değiştirilebilir
         if (!await db.Hizmetler.AnyAsync())
         {
             db.Hizmetler.AddRange(
@@ -80,6 +84,7 @@ public static class VeriTohumlayici
                 new Hizmet { Ad = "Tıraş ve Bakım", SureDakika = 60, Ucret = 1000 });
         }
 
+        // Pazar kapalı, cumartesi yarım gün, hafta içi 9-18
         if (!await db.KlinikCalismaSaatleri.AnyAsync())
         {
             foreach (var gun in Enum.GetValues<DayOfWeek>())
@@ -95,7 +100,7 @@ public static class VeriTohumlayici
             }
         }
 
-        // Örnek şablonlardır; gerçek aşı adı ve aralıklarını admin panelinden veteriner belirler
+        // Örnek aşı şablonları, gerçek değerleri admin panelinden girilebilir
         if (!await db.AsiSablonlari.AnyAsync())
         {
             db.AsiSablonlari.AddRange(
@@ -110,6 +115,7 @@ public static class VeriTohumlayici
         await db.SaveChangesAsync();
     }
 
+    // Demo için iki hekim, bir üye, bir kedi ve randevular ekleniyor
     private static async Task OrnekKullanicilarAsync(ApplicationDbContext db, UserManager<ApplicationUser> userManager)
     {
         if (await db.Veterinerler.AnyAsync()) return;
@@ -118,7 +124,7 @@ public static class VeriTohumlayici
         var hizmetler = await db.Hizmetler.ToListAsync();
         var bugun = DateOnly.FromDateTime(DateTime.Today);
 
-        // 1. veteriner: hafta içi, öğle arası olan çalışma düzeni
+        // 1. hekim: hafta içi, öğle arası olan çalışma düzeni
         var ayse = await KullaniciOlusturAsync(userManager,
             "ayse.yilmaz@vetklinik.test", "Vet12345", "Ayşe", "Yılmaz", Roller.Veteriner);
 
@@ -135,7 +141,7 @@ public static class VeriTohumlayici
         };
         db.Veterinerler.Add(ayseHekim);
 
-        // 2. veteriner: cerrah, haftanın belirli günleri; önümüzdeki hafta izinli
+        // 2. hekim: cerrah, belli günler çalışıyor ve haftaya izinli
         var mehmet = await KullaniciOlusturAsync(userManager,
             "mehmet.demir@vetklinik.test", "Vet12345", "Mehmet", "Demir", Roller.Veteriner);
 
@@ -161,24 +167,24 @@ public static class VeriTohumlayici
             }
         });
 
-        // Örnek üye ve ödev metnindeki örnekteki "Pamuk"
+        // Örnek üye ve ödev metnindeki "Pamuk"
         var uye = await KullaniciOlusturAsync(userManager,
             "uye@vetklinik.test", "Uye12345", "Deniz", "Kaya", Roller.Uye);
 
         var kuduz = await db.AsiSablonlari.FirstAsync(s => s.Tur == HayvanTuru.Kedi && s.AsiAdi == "Kuduz");
         var karma = await db.AsiSablonlari.FirstAsync(s => s.Tur == HayvanTuru.Kedi && s.AsiAdi == "Karma Aşı");
 
-        // 365 - 345 = 20 gün kaldı: temiz veritabanında "yaklaşıyor" (sarı) görünsün
+        // Kuduz aşısına 20 gün kalsın ki listede "yaklaşıyor" görünsün
         var kuduzTarihi = bugun.AddDays(-345);
         var karmaTarihi = bugun.AddMonths(-14);   // bir sonraki dozun tarihi geçmiş
 
-        // Demo randevuları: geçmişte tamamlanmış bir muayene ve onay bekleyen bir aşı randevusu.
-        // Servisi kullanmıyoruz çünkü servis geçmiş saate randevu oluşturmaya izin vermez.
+        // Servis geçmiş saate izin vermediği için demo randevularını elle ekliyoruz
         var muayeneGunu = HaftaIciGunu(bugun.AddDays(-30), geriye: true);
         var asiGunu = HaftaIciGunu(bugun.AddDays(2), geriye: false);
         var genelMuayene = hizmetler.First(h => h.Ad == "Genel Muayene");
         var asiHizmeti = hizmetler.First(h => h.Ad == "Aşı Uygulaması");
 
+        // Geçmişte tamamlanmış muayene, notu ve durum geçmişiyle
         var tamamlanan = new Randevu
         {
             Veteriner = ayseHekim,
@@ -195,6 +201,7 @@ public static class VeriTohumlayici
                 Bulgular = "Genel durumu iyi. Diş taşı başlangıcı var. Karma aşının tarihi geçmiş.",
                 Tedavi = "Karma aşı için randevu alınmalı. 6 ay sonra diş kontrolü önerilir."
             },
+            // Bekliyor, onaylandı ve tamamlandı adımları
             DurumGecmisi =
             {
                 new RandevuDurumGecmisi { YeniDurum = RandevuDurumu.Bekliyor, DegistirenKullaniciId = uye.Id,
@@ -207,6 +214,7 @@ public static class VeriTohumlayici
             }
         };
 
+        // Onay bekleyen aşı randevusu
         var bekleyen = new Randevu
         {
             Veteriner = ayseHekim,
@@ -224,6 +232,7 @@ public static class VeriTohumlayici
             }
         };
 
+        // Pamuk'u aşı, kilo ve randevu kayıtlarıyla birlikte ekliyoruz
         db.EvcilHayvanlar.Add(new EvcilHayvan
         {
             Ad = "Pamuk",
@@ -247,11 +256,12 @@ public static class VeriTohumlayici
                     SonrakiDozTarihi = karmaTarihi.AddDays(karma.TekrarAraligiGun!.Value)
                 }
             },
+            // Kilo grafiği için birkaç ölçüm
             KiloOlcumleri =
             {
                 new KiloOlcumu { OlcumTarihi = bugun.AddMonths(-12), Kilo = 3.6m },
                 new KiloOlcumu { OlcumTarihi = bugun.AddMonths(-6), Kilo = 4.0m },
-                // Muayenede hekimin ölçtüğü kilo: grafikte farklı işaretlenir
+                // Muayenede ölçülen kilo grafikte farklı işaretleniyor
                 new KiloOlcumu { OlcumTarihi = muayeneGunu, Kilo = 4.2m, Randevu = tamamlanan }
             },
             Randevular = { tamamlanan, bekleyen }
@@ -260,6 +270,7 @@ public static class VeriTohumlayici
         await db.SaveChangesAsync();
     }
 
+    // Kullanıcı yoksa oluşturup role ekliyoruz
     private static async Task<ApplicationUser> KullaniciOlusturAsync(UserManager<ApplicationUser> userManager,
         string email, string sifre, string ad, string soyad, string rol)
     {
@@ -282,7 +293,7 @@ public static class VeriTohumlayici
         return kullanici;
     }
 
-    // Ayşe Hanım Pazartesi-Cuma çalışıyor; demo randevusu hafta sonuna denk gelmesin
+    // Ayşe Hanım hafta içi çalıştığı için demo günü hafta sonuna denk gelmesin
     private static DateOnly HaftaIciGunu(DateOnly gun, bool geriye)
     {
         while (gun.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
@@ -290,6 +301,7 @@ public static class VeriTohumlayici
         return gun;
     }
 
+    // Verilen günler ve saat aralıklarından müsaitlik listesi üretiyoruz
     private static List<VeterinerMusaitlik> MusaitlikOlustur(DayOfWeek[] gunler, params (int Bas, int Bit)[] araliklar)
         => gunler.SelectMany(gun => araliklar.Select(a => new VeterinerMusaitlik
             {

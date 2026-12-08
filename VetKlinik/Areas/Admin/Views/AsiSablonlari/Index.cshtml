@@ -9,6 +9,7 @@
     Tekrar aralığı boş bırakılan aşılar tek dozluk kabul edilir.
 </p>
 
+@* Yeni şablonu tek satırlık formla ekliyoruz *@
 <form asp-action="Create" method="post" class="card card-body mb-4">
     <div class="row g-2 align-items-end">
         <div class="col-md-3">
@@ -19,12 +20,14 @@
         <div class="col-md-2">
             <label asp-for="Yeni.Tur" class="form-label small"></label>
             <select asp-for="Yeni.Tur" class="form-select">
+                @* Hayvan türleri enum'dan geliyor *@
                 @foreach (var t in Enum.GetValues<HayvanTuru>())
                 {
                     <option value="@t">@TurkceAdlar.Tur(t)</option>
                 }
             </select>
         </div>
+        @* Tekrar aralığı gün cinsinden *@
         <div class="col-md-2">
             <label asp-for="Yeni.TekrarAraligiGun" class="form-label small"></label>
             <input asp-for="Yeni.TekrarAraligiGun" class="form-control" placeholder="örn. 365" />
@@ -40,6 +43,7 @@
     </div>
 </form>
 
+@* Kayıtlı şablonların listesi *@
 <div class="table-responsive">
     <table class="table table-hover align-middle">
         <thead>
@@ -55,6 +59,7 @@
         <tbody>
             @foreach (var s in Model.Liste)
             {
+                @* Pasif şablonun satırı soluk görünüyor *@
                 <tr class="@(s.AktifMi ? "" : "text-muted")">
                     <td>@TurkceAdlar.Tur(s.Tur)</td>
                     <td>
@@ -64,8 +69,10 @@
                             <div class="small text-muted">@s.Aciklama</div>
                         }
                     </td>
+                    @* Aralık yoksa "Tek doz" yazıyoruz *@
                     <td>@(s.TekrarAraligiGun is int gun ? $"{gun} günde bir" : "Tek doz")</td>
                     <td class="text-center">@s.KayitSayisi</td>
+                    @* Aktif ya da pasif rozeti *@
                     <td>
                         @if (s.AktifMi)
                         {
@@ -78,6 +85,7 @@
                     </td>
                     <td class="text-end text-nowrap">
                         <a asp-action="Edit" asp-route-id="@s.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                        @* Silmeden önce tarayıcıda onay soruluyor *@
                         <form asp-action="Delete" asp-route-id="@s.Id" method="post" class="d-inline"
                               onsubmit="return confirm('&quot;@s.AsiAdi&quot; şablonu silinsin mi? Bu şablonla girilmiş aşı kayıtları korunur.');">
                             <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
@@ -89,6 +97,7 @@
     </table>
 </div>
 
+@* Doğrulama betiklerini ekliyoruz *@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }

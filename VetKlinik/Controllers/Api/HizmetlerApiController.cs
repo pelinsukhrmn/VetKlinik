@@ -6,6 +6,7 @@ using VetKlinik.Dtos;
 
 namespace VetKlinik.Controllers.Api;
 
+// Hizmet listesi girişsiz de okunabiliyor
 [Route("api/hizmetler")]
 [AllowAnonymous]
 public class HizmetlerApiController : ApiControllerBase
@@ -17,7 +18,7 @@ public class HizmetlerApiController : ApiControllerBase
         _db = db;
     }
 
-    // GET api/hizmetler  (sadece aktif hizmetler)
+    // GET api/hizmetler: sadece aktif hizmetler
     [HttpGet]
     [ProducesResponseType<List<HizmetDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<List<HizmetDto>>> Listele()
@@ -29,7 +30,7 @@ public class HizmetlerApiController : ApiControllerBase
             .ToListAsync();
     }
 
-    // GET api/hizmetler/5
+    // GET api/hizmetler/5: pasif ya da olmayan hizmette 404
     [HttpGet("{id:int}")]
     [ProducesResponseType<HizmetDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

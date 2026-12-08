@@ -11,11 +11,13 @@
     </div>
 </header>
 
+@* Solda dört adımlı form, sağda bilgi kutusu *@
 <div class="row g-4">
     <div class="col-lg-7">
         <form asp-action="Create" method="post" class="kart vk-adimli">
             <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 mb-3"></div>
 
+            @* 1. adım: hayvan seçimi *@
             <fieldset class="vk-adim">
             <legend>Kimin için?</legend>
             <div class="mb-3">
@@ -28,6 +30,7 @@
 
             </fieldset>
 
+            @* 2. adım: hizmet ve hekim *@
             <fieldset class="vk-adim">
             <legend>Hizmet ve hekim</legend>
             <div class="mb-3">
@@ -43,7 +46,7 @@
 
             <div class="mb-3">
                 <label asp-for="VeterinerId" class="form-label"></label>
-                @* Seçenekler hizmete göre değişir; randevu-formu.js hizmet değişince yeniden doldurur *@
+                @* Hizmet değişince randevu-formu.js hekim listesini yeniden dolduruyor *@
                 <select asp-for="VeterinerId" asp-items="Model.Hekimler" class="form-select"
                         data-url="@Url.Action("Hekimler")">
                 </select>
@@ -52,6 +55,7 @@
 
             </fieldset>
 
+            @* 3. adım: tarih ve saat, geçmiş tarih seçilemiyor *@
             <fieldset class="vk-adim">
             <legend>Tarih ve saat</legend>
             <div class="row">
@@ -67,10 +71,12 @@
                 </div>
             </div>
 
+            @* Boş saatler JS ile bu kutuya yükleniyor *@
             <div id="bosSaatKutusu" class="mb-3 small" data-url="@Url.Action("BosSaatler")"></div>
 
             </fieldset>
 
+            @* 4. adım: sahibin notu *@
             <fieldset class="vk-adim">
             <legend>Eklemek istedikleriniz</legend>
             <div class="mb-4">
@@ -88,6 +94,7 @@
     </div>
 
     <div class="col-lg-5">
+        @* Randevu kurallarını özetleyen kutu *@
         <div class="card vk-bilgi-notu">
             <div class="card-body small">
                 <h2 class="h6"><partial name="_Ikon" model="@("onay")" /> Nasıl çalışır?</h2>
@@ -102,6 +109,7 @@
     </div>
 </div>
 
+@* Hekim ve boş saat listesini güncelleyen script *@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/randevu-formu.js" asp-append-version="true"></script>

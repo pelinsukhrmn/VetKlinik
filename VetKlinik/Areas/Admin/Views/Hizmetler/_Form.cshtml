@@ -1,5 +1,6 @@
 @model HizmetFormModel
 
+@* Model düzeyindeki hatalar burada listeleniyor *@
 <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
 
 <div class="mb-3">
@@ -8,12 +9,14 @@
     <span asp-validation-for="Ad" class="text-danger small"></span>
 </div>
 
+@* Hizmetin açıklaması *@
 <div class="mb-3">
     <label asp-for="Aciklama" class="form-label"></label>
     <textarea asp-for="Aciklama" class="form-control" rows="3"></textarea>
     <span asp-validation-for="Aciklama" class="text-danger small"></span>
 </div>
 
+@* Süre 5'er dakikalık adımlarla, ücret virgüllü girilebiliyor *@
 <div class="row">
     <div class="col-sm-6 mb-3">
         <label asp-for="SureDakika" class="form-label"></label>
@@ -27,6 +30,7 @@
     </div>
 </div>
 
+@* Aktiflik kutusu *@
 <div class="form-check mb-4">
     <input asp-for="AktifMi" class="form-check-input" />
     <label asp-for="AktifMi" class="form-check-label"></label>

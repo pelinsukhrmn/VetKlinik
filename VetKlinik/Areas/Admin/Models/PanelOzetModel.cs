@@ -1,5 +1,6 @@
 namespace VetKlinik.Areas.Admin.Models;
 
+// Admin panelindeki sayı kartlarının verileri
 public class PanelOzetModel
 {
     public int BekleyenRandevu { get; set; }
