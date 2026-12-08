@@ -1,0 +1,49 @@
+@model RandevuTabloModel
+@* Hekim paneli için ajanda görünümü: randevular güne göre gruplanır, solda saat sütunu *@
+@if (Model.Satirlar.Count == 0)
+{
+    <div class="vk-bos">
+        <partial name="_Ikon" model="@("onay")" />
+        <p>@Model.BosMesaj</p>
+    </div>
+}
+else
+{
+    foreach (var gun in Model.Satirlar.GroupBy(r => r.Baslangic.Date))
+    {
+        <section class="vk-ajanda-gun">
+            <h2 class="vk-ajanda-tarih">
+                @(gun.Key == DateTime.Today ? "Bugün" : gun.Key == DateTime.Today.AddDays(1) ? "Yarın" : gun.Key.ToString("dddd"))
+                <span>@gun.Key.ToString("dd MMMM yyyy")</span>
+                <span class="vk-ajanda-adet">@gun.Count() randevu</span>
+            </h2>
+            <ol class="vk-ajanda list-unstyled">
+                @foreach (var r in gun)
+                {
+                    <li class="vk-ajanda-satir vk-cizgi-@TurkceAdlar.DurumRengi(r.Durum)">
+                        <div class="vk-ajanda-saat">
+                            <strong>@r.Baslangic.ToString("HH:mm")</strong>
+                            <span>@r.Bitis.ToString("HH:mm")</span>
+                        </div>
+                        <div class="vk-ajanda-kart">
+                            <div class="flex-grow-1">
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <a class="vk-ajanda-hasta" asp-area="" asp-controller="EvcilHayvanlar" asp-action="Details" asp-route-id="@r.HayvanId">@r.HayvanAdi</a>
+                                    <partial name="_RandevuDurumRozeti" model="r.Durum" />
+                                </div>
+                                <div class="small text-muted">
+                                    @r.HizmetAdi
+                                    @if (Model.SahipSutunu) { <text> &middot; Sahibi: @r.SahipAdi</text> }
+                                    @if (Model.HekimSutunu) { <text> &middot; @r.HekimAdi</text> }
+                                </div>
+                            </div>
+                            <div class="vk-ajanda-islem">
+                                <partial name="_RandevuIslemleri" model="r" view-data='new ViewDataDictionary(ViewData) { ["Islem"] = Model.IslemSutunu }' />
+                            </div>
+                        </div>
+                    </li>
+                }
+            </ol>
+        </section>
+    }
+}

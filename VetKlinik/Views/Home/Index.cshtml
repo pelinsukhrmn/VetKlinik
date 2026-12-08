@@ -1,8 +1,116 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model AnaSayfaModel
+@using VetKlinik.Models
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    var bugun = DateTime.Today.DayOfWeek;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<section class="vk-hero">
+    <div class="row align-items-center g-5">
+        <div class="col-lg-7">
+            <h1 class="mb-4">
+                Minik dostlarınız
+                <span class="koyu">emin ellerde,</span>
+                <span class="vurgu-cizgi">randevunuz bir tık uzakta</span>
+            </h1>
+            <p class="lead mb-4 mt-2">
+                Evcil hayvanlarınızı kaydedin, aşı takvimini takip edin ve uygun hekimden çevrim içi randevu alın.
+            </p>
+            @if (User.IsInRole(Roller.Uye))
+            {
+                <a class="btn btn-primary btn-lg" asp-controller="Randevular" asp-action="Create">Randevu Al</a>
+                <a class="btn btn-outline-primary btn-lg ms-1" asp-controller="EvcilHayvanlar" asp-action="Index">Hayvanlarım</a>
+            }
+            else if (User.IsInRole(Roller.Veteriner))
+            {
+                <a class="btn btn-primary btn-lg" asp-controller="HekimPaneli" asp-action="Index">Randevu Paneli</a>
+            }
+            else if (User.IsInRole(Roller.Admin))
+            {
+                <a class="btn btn-primary btn-lg" asp-area="Admin" asp-controller="Panel" asp-action="Index">Yönetim Paneli</a>
+            }
+            else
+            {
+                <a class="btn btn-primary btn-lg" asp-area="Identity" asp-page="/Account/Register">Üye Ol</a>
+                <a class="btn btn-outline-primary btn-lg ms-1" asp-area="Identity" asp-page="/Account/Login">Giriş Yap</a>
+            }
+        </div>
+        <div class="col-lg-5 d-none d-md-block">
+            <div class="vk-gorsel">
+                <div class="vk-daire"><partial name="_Pati" model="0" /></div>
+                <div class="vk-yuzen ust"><span class="nokta" style="background:#e8806a"></span>Çevrim içi randevu</div>
+                <div class="vk-yuzen alt"><span class="nokta" style="background:#c8e045"></span>Aşı takibi</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <h2 class="h5 mb-3">Hizmetlerimiz</h2>
+        @if (Model.Hizmetler.Count == 0)
+        {
+            <p class="text-muted">Şu an tanımlı hizmet yok.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Hizmet</th>
+                            <th class="text-end">Süre</th>
+                            <th class="text-end">Ücret</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var h in Model.Hizmetler)
+                        {
+                            <tr>
+                                <td>
+                                    @h.Ad
+                                    @if (!string.IsNullOrWhiteSpace(h.Aciklama))
+                                    {
+                                        <div class="small text-muted">@h.Aciklama</div>
+                                    }
+                                </td>
+                                <td class="text-end text-nowrap">@h.SureDakika dk</td>
+                                <td class="text-end text-nowrap">@h.Ucret.ToString("N0") ₺</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <h2 class="h5 mt-4 mb-3">Hekimlerimiz</h2>
+        <div class="row g-3">
+            @foreach (var v in Model.Hekimler)
+            {
+                <div class="col-sm-6">
+                    <div class="kart h-100">
+                        <div class="vk-hekim-ad">@v.AdSoyad</div>
+                        <div class="small text-muted">
+                            @(v.Uzmanliklar.Count > 0 ? string.Join(", ", v.Uzmanliklar) : "Genel muayene")
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <h2 class="h5 mb-3">Çalışma Saatleri</h2>
+        <div class="kart">
+            <ul class="list-unstyled mb-0 vk-saatler">
+                @foreach (var s in Model.Saatler)
+                {
+                    <li class="d-flex justify-content-between py-1 @(s.Gun == bugun ? "bugun" : "")">
+                        <span>@TurkceAdlar.Gun(s.Gun)</span>
+                        <span>@(s.KapaliMi ? "Kapalı" : $"{s.Acilis:HH\\:mm} - {s.Kapanis:HH\\:mm}")</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
 </div>

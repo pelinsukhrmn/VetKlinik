@@ -64,7 +64,13 @@ public class AsiSablonuSayfaModel
 public class KlinikSaatSatiri
 {
     public DayOfWeek Gun { get; set; }
+
+    [Required(ErrorMessage = "Açılış saati zorunludur.")]
+    [Display(Name = "Açılış")]
     public TimeOnly AcilisSaati { get; set; }
+
+    [Required(ErrorMessage = "Kapanış saati zorunludur.")]
+    [Display(Name = "Kapanış")]
     public TimeOnly KapanisSaati { get; set; }
     public bool KapaliMi { get; set; }
 }

@@ -1,46 +1,59 @@
 @model PanelOzetModel
 @{
     ViewData["Title"] = "Yönetim Paneli";
+    var kutucuklar = new[]
+    {
+        new { Baslik = "Onay bekleyen randevu", Sayi = Model.BekleyenRandevu, Ikon = "saat", Renk = "sari",
+              Link = Url.Action("Index", "Randevular", new { area = "Admin", Durum = RandevuDurumu.Bekliyor }) },
+        new { Baslik = "Bugünkü randevu", Sayi = Model.BugunkuRandevu, Ikon = "takvim", Renk = "mercan",
+              Link = Url.Action("Index", "Randevular", new { area = "Admin", Baslangic = DateTime.Today.ToString("yyyy-MM-dd"), Bitis = DateTime.Today.ToString("yyyy-MM-dd") }) },
+        new { Baslik = "Veteriner hekim", Sayi = Model.HekimSayisi, Ikon = "steteskop", Renk = "nane",
+              Link = Url.Action("Index", "Veterinerler", new { area = "Admin" }) },
+        new { Baslik = "Aktif hizmet", Sayi = Model.AktifHizmetSayisi, Ikon = "etiket", Renk = "mor",
+              Link = Url.Action("Index", "Hizmetler", new { area = "Admin" }) }
+    };
 }
 
-<partial name="_AdminMenu" />
-
-<h1 class="h3 mb-4">Yönetim Paneli</h1>
+<div class="vk-admin-baslik">
+    <div>
+        <h1>Yönetim Paneli</h1>
+        <p>@DateTime.Today.ToString("dd MMMM yyyy, dddd") &middot; kliniğin bugünkü özeti</p>
+    </div>
+</div>
 
 <div class="row g-3">
-    <div class="col-sm-6 col-lg-3">
-        @* Kartın tamamı tıklanabilir: onay bekleyenler filtresiyle randevu listesine gider *@
-        <a asp-controller="Randevular" asp-action="Index" asp-route-Durum="@RandevuDurumu.Bekliyor"
-           class="card h-100 border-warning text-decoration-none text-reset">
-            <div class="card-body">
-                <div class="text-muted small">Onay bekleyen randevu</div>
-                <div class="display-6">@Model.BekleyenRandevu</div>
-                <div class="small text-primary">Listeyi aç &rarr;</div>
-            </div>
-        </a>
-    </div>
-    <div class="col-sm-6 col-lg-3">
-        <div class="card h-100">
-            <div class="card-body">
-                <div class="text-muted small">Bugünkü randevu</div>
-                <div class="display-6">@Model.BugunkuRandevu</div>
+    @foreach (var k in kutucuklar)
+    {
+        <div class="col-sm-6 col-xxl-3">
+            @* Kutucuğun tamamı tıklanabilir: ilgili listeye (filtreli) gider *@
+            <a href="@k.Link" class="vk-sayac vk-sayac-@k.Renk">
+                <span class="vk-sayac-ikon"><partial name="_Ikon" model="k.Ikon" /></span>
+                <span>
+                    <span class="vk-sayac-sayi">@k.Sayi</span>
+                    <span class="vk-sayac-ad">@k.Baslik</span>
+                </span>
+            </a>
+        </div>
+    }
+</div>
+
+<div class="row g-3 mt-1">
+    <div class="col-md-6">
+        <div class="vk-admin-kutu h-100">
+            <h2 class="h6">Hızlı işlemler</h2>
+            <div class="d-flex flex-wrap gap-2">
+                <a asp-controller="Hizmetler" asp-action="Create" class="btn btn-sm btn-outline-primary">+ Hizmet</a>
+                <a asp-controller="Veterinerler" asp-action="Create" class="btn btn-sm btn-outline-primary">+ Veteriner</a>
+                <a asp-controller="AsiSablonlari" asp-action="Index" class="btn btn-sm btn-outline-primary">Aşı şablonları</a>
+                <a asp-controller="KlinikSaatleri" asp-action="Index" class="btn btn-sm btn-outline-primary">Klinik saatleri</a>
             </div>
         </div>
     </div>
-    <div class="col-sm-6 col-lg-3">
-        <div class="card h-100">
-            <div class="card-body">
-                <div class="text-muted small">Veteriner hekim</div>
-                <div class="display-6">@Model.HekimSayisi</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-sm-6 col-lg-3">
-        <div class="card h-100">
-            <div class="card-body">
-                <div class="text-muted small">Aktif hizmet</div>
-                <div class="display-6">@Model.AktifHizmetSayisi</div>
-            </div>
+    <div class="col-md-6">
+        <div class="vk-admin-kutu h-100">
+            <h2 class="h6">Raporlar</h2>
+            <p class="small text-muted mb-2">Hizmet türüne göre randevu sayısı ve ciro raporu REST API üzerinden alınır.</p>
+            <code class="small">GET /api/raporlar/hizmet-ciro</code>
         </div>
     </div>
 </div>

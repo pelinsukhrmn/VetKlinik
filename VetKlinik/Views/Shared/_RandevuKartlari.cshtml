@@ -1,0 +1,49 @@
+@model RandevuTabloModel
+@* Yaklaşan randevular için "bilet" görünümü: solda tarih koçanı, sağda ayrıntılar *@
+@if (Model.Satirlar.Count == 0)
+{
+    <div class="vk-bos">
+        <partial name="_Ikon" model="@("takvim")" />
+        <p>@Model.BosMesaj</p>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var r in Model.Satirlar)
+        {
+            <div class="col-md-6 col-xl-4">
+                <article class="vk-bilet vk-bilet-@TurkceAdlar.DurumRengi(r.Durum)">
+                    <div class="vk-bilet-kocan">
+                        <span class="gun">@r.Baslangic.ToString("dd")</span>
+                        <span class="ay">@r.Baslangic.ToString("MMM")</span>
+                        <span class="hafta">@r.Baslangic.ToString("ddd")</span>
+                    </div>
+                    <div class="vk-bilet-govde">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <h3 class="h6 mb-0">@r.HizmetAdi</h3>
+                            <partial name="_RandevuDurumRozeti" model="r.Durum" />
+                        </div>
+                        <ul class="list-unstyled small mb-2 mt-2">
+                            <li><partial name="_Ikon" model="@("saat")" />@r.Baslangic.ToString("HH:mm") - @r.Bitis.ToString("HH:mm")</li>
+                            @if (Model.HayvanSutunu)
+                            {
+                                <li><partial name="_Ikon" model="@("kalp")" /><a asp-area="" asp-controller="EvcilHayvanlar" asp-action="Details" asp-route-id="@r.HayvanId">@r.HayvanAdi</a></li>
+                            }
+                            @if (Model.HekimSutunu)
+                            {
+                                <li><partial name="_Ikon" model="@("steteskop")" />@r.HekimAdi</li>
+                            }
+                        </ul>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="vk-bilet-ucret">@r.Ucret.ToString("C")</span>
+                            <span class="text-nowrap">
+                                <partial name="_RandevuIslemleri" model="r" view-data='new ViewDataDictionary(ViewData) { ["Islem"] = Model.IslemSutunu }' />
+                            </span>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        }
+    </div>
+}

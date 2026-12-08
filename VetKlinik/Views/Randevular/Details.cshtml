@@ -4,9 +4,10 @@
     ViewData["Title"] = $"Randevu - {r.EvcilHayvan!.Ad}";
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
     <div>
-        <h1 class="h3 mb-1">@r.Hizmet!.Ad - @r.EvcilHayvan.Ad</h1>
+        <span class="vk-ust-etiket">Randevu #@r.Id</span>
+        <h1 class="h3 mb-1">@r.Hizmet!.Ad &middot; @r.EvcilHayvan.Ad</h1>
         <partial name="_RandevuDurumRozeti" model="r.Durum" />
     </div>
     <div class="d-flex flex-wrap gap-1">
@@ -39,29 +40,33 @@
 
 <div class="row g-4">
     <div class="col-lg-6">
-        <table class="table table-sm">
-            <tbody>
-                <tr><th class="w-25">Tarih</th><td>@r.Baslangic.ToString("dd MMMM yyyy, dddd")</td></tr>
-                <tr><th>Saat</th><td>@r.Baslangic.ToString("HH:mm") - @r.Bitis.ToString("HH:mm") (@r.SureDakika dk)</td></tr>
-                <tr><th>Hizmet</th><td>@r.Hizmet.Ad</td></tr>
-                <tr><th>Ücret</th><td>@r.Ucret.ToString("C") <span class="text-muted small">(randevu alındığı andaki ücret)</span></td></tr>
-                <tr><th>Hekim</th><td>@Model.HekimAdi</td></tr>
-                <tr>
-                    <th>Hayvan</th>
-                    <td><a asp-controller="EvcilHayvanlar" asp-action="Details" asp-route-id="@r.EvcilHayvanId">@r.EvcilHayvan.Ad</a>
-                        (@TurkceAdlar.Tur(r.EvcilHayvan.Tur))</td>
-                </tr>
-                <tr><th>Sahibi</th><td>@Model.SahipAdi</td></tr>
-                @if (!string.IsNullOrEmpty(r.SahipNotu))
-                {
-                    <tr><th>Sahibin notu</th><td>@r.SahipNotu</td></tr>
-                }
+        <article class="vk-bilet vk-bilet-buyuk vk-bilet-@TurkceAdlar.DurumRengi(r.Durum) mb-3">
+            <div class="vk-bilet-kocan">
+                <span class="gun">@r.Baslangic.ToString("dd")</span>
+                <span class="ay">@r.Baslangic.ToString("MMMM")</span>
+                <span class="hafta">@r.Baslangic.ToString("yyyy, dddd")</span>
+                <span class="vk-bilet-saat">@r.Baslangic.ToString("HH:mm") - @r.Bitis.ToString("HH:mm")</span>
+            </div>
+            <div class="vk-bilet-govde">
+                <dl class="vk-bilet-bilgi">
+                    <dt>Hizmet</dt><dd>@r.Hizmet.Ad (@r.SureDakika dk)</dd>
+                    <dt>Hekim</dt><dd>@Model.HekimAdi</dd>
+                    <dt>Hayvan</dt>
+                    <dd><a asp-controller="EvcilHayvanlar" asp-action="Details" asp-route-id="@r.EvcilHayvanId">@r.EvcilHayvan.Ad</a>
+                        (@TurkceAdlar.Tur(r.EvcilHayvan.Tur))</dd>
+                    <dt>Sahibi</dt><dd>@Model.SahipAdi</dd>
+                    <dt>Ücret</dt><dd><span class="vk-bilet-ucret">@r.Ucret.ToString("C")</span> <span class="text-muted small">(randevu alındığı andaki ücret)</span></dd>
+                    @if (!string.IsNullOrEmpty(r.SahipNotu))
+                    {
+                        <dt>Sahibin notu</dt><dd>@r.SahipNotu</dd>
+                    }
+                </dl>
                 @if (r.Durum == RandevuDurumu.Reddedildi)
                 {
-                    <tr class="table-danger"><th>Red nedeni</th><td>@r.RedNedeni</td></tr>
+                    <div class="alert alert-danger py-2 mb-0 small"><strong>Red nedeni:</strong> @r.RedNedeni</div>
                 }
-            </tbody>
-        </table>
+            </div>
+        </article>
 
         @if (Model.IptalEdebilir)
         {
@@ -79,7 +84,7 @@
     </div>
 
     <div class="col-lg-6">
-        <h2 class="h5">Muayene notu</h2>
+        <h2 class="h5"><partial name="_Ikon" model="@("not")" /> Muayene notu</h2>
         @if (r.MuayeneNotu is null)
         {
             <p class="text-muted">
@@ -88,7 +93,7 @@
         }
         else
         {
-            <div class="card">
+            <div class="card vk-recete">
                 <div class="card-body">
                     <h3 class="h6">Bulgular</h3>
                     <p style="white-space: pre-line;">@r.MuayeneNotu.Bulgular</p>
@@ -104,30 +109,25 @@
 </div>
 
 <h2 class="h5 mt-4">Durum geçmişi</h2>
-<div class="table-responsive">
-    <table class="table table-sm align-middle">
-        <thead>
-            <tr><th>Tarih</th><th>Değişiklik</th><th>Yapan</th><th>Açıklama</th></tr>
-        </thead>
-        <tbody>
-            @foreach (var g in Model.Gecmis)
+<ol class="vk-zaman list-unstyled kart">
+    @foreach (var g in Model.Gecmis)
+    {
+        <li class="vk-zaman-oge vk-nokta-@TurkceAdlar.DurumRengi(g.YeniDurum)">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                @if (g.EskiDurum is RandevuDurumu eski && eski != g.YeniDurum)
+                {
+                    <partial name="_RandevuDurumRozeti" model="eski" /> <span aria-label="sonra">&rarr;</span>
+                }
+                <partial name="_RandevuDurumRozeti" model="g.YeniDurum" />
+                <span class="small text-muted">@g.Tarih.ToString("dd.MM.yyyy HH:mm") &middot; @g.Kim</span>
+            </div>
+            @if (!string.IsNullOrEmpty(g.Aciklama))
             {
-                <tr>
-                    <td class="text-nowrap">@g.Tarih.ToString("dd.MM.yyyy HH:mm")</td>
-                    <td class="text-nowrap">
-                        @if (g.EskiDurum is RandevuDurumu eski && eski != g.YeniDurum)
-                        {
-                            <partial name="_RandevuDurumRozeti" model="eski" /> <span>&rarr;</span>
-                        }
-                        <partial name="_RandevuDurumRozeti" model="g.YeniDurum" />
-                    </td>
-                    <td>@g.Kim</td>
-                    <td class="small">@g.Aciklama</td>
-                </tr>
+                <div class="small mt-1">@g.Aciklama</div>
             }
-        </tbody>
-    </table>
-</div>
+        </li>
+    }
+</ol>
 
 <a asp-action="Index" class="btn btn-link px-0 mt-2">&larr; Randevulara dön</a>
 

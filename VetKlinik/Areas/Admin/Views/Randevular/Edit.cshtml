@@ -3,15 +3,13 @@
     ViewData["Title"] = "Randevuyu Düzenle";
 }
 
-<partial name="_AdminMenu" />
-
 <h1 class="h3 mb-1">Randevuyu Düzenle</h1>
 <p class="text-muted mb-1">@Model.Ozet</p>
 <p class="small mb-3">Şu anki: <strong>@Model.MevcutZaman</strong></p>
 
 <div class="row">
     <div class="col-lg-6">
-        <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+        <form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="kart vk-form-kagidi">
             <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 mb-3"></div>
 
             <div class="mb-3">
@@ -24,12 +22,12 @@
             <div class="row">
                 <div class="col-sm-6 mb-3">
                     <label asp-for="Tarih" class="form-label"></label>
-                    <input asp-for="Tarih" class="form-control" />
+                    <input asp-for="Tarih" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
                     <span asp-validation-for="Tarih" class="text-danger small"></span>
                 </div>
                 <div class="col-sm-6 mb-3">
                     <label asp-for="Saat" class="form-label"></label>
-                    <input asp-for="Saat" class="form-control" />
+                    <input asp-for="Saat" type="time" asp-format="{0:HH:mm}" class="form-control" />
                     <span asp-validation-for="Saat" class="text-danger small"></span>
                 </div>
             </div>

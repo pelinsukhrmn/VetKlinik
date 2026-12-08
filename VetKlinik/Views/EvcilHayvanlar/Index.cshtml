@@ -4,51 +4,72 @@
     ViewData["Title"] = uyeMi ? "Hayvanlarım" : "Hayvanlar";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">@ViewData["Title"]</h1>
-    @if (uyeMi)
+<header class="vk-bant">
+    <span class="vk-bant-ikon"><partial name="_Pati" model="0" /></span>
+    <div class="flex-grow-1">
+        <h1>@ViewData["Title"]</h1>
+        <p>
+            @(uyeMi ? "Dostlarınızın kimlik kartları: aşı takvimi, kilo geçmişi ve randevuları tek yerde."
+                    : "Erişebildiğiniz hastaların listesi.")
+        </p>
+    </div>
+    @if (uyeMi && Model.Count > 0)
     {
         <a asp-action="Create" class="btn btn-primary">+ Yeni hayvan</a>
     }
-</div>
+</header>
 
-@if (Model.Count == 0)
+@if (Model.Count == 0 && !uyeMi)
 {
-    <p class="text-muted">
-        @(uyeMi ? "Henüz kayıtlı hayvanınız yok. Randevu alabilmek için önce hayvanınızı ekleyin." : "Görüntülenecek hayvan yok.")
-    </p>
+    <div class="vk-bos">
+        <partial name="_Pati" model="0" />
+        <p>Görüntülenecek hayvan yok.</p>
+    </div>
 }
 else
 {
-    <div class="row g-3">
+    <div class="row g-4">
         @foreach (var h in Model)
         {
-            <div class="col-sm-6 col-lg-4">
-                <div class="card h-100">
-                    @if (!string.IsNullOrEmpty(h.FotografYolu))
-                    {
-                        <img src="@h.FotografYolu" class="card-img-top" alt="@h.Ad" style="height: 180px; object-fit: cover;" />
-                    }
-                    else
-                    {
-                        <div class="card-img-top bg-light d-flex align-items-center justify-content-center text-secondary"
-                             style="height: 180px; font-size: 3rem;">@h.Ad[0]</div>
-                    }
-                    <div class="card-body">
-                        <h2 class="h5 card-title mb-1">@h.Ad</h2>
-                        <p class="text-muted small mb-2">
-                            @TurkceAdlar.Tur(h.Tur)@(string.IsNullOrEmpty(h.Irk) ? "" : $" · {h.Irk}")
-                        </p>
-                        <p class="mb-0 small">@TurkceAdlar.Yas(h.DogumTarihi) · @h.Kilo.ToString("0.##") kg</p>
+            <div class="col-sm-6 col-lg-4 col-xl-3">
+                <a asp-action="Details" asp-route-id="@h.Id" class="vk-polaroid">
+                    <div class="vk-polaroid-foto">
+                        @if (!string.IsNullOrEmpty(h.FotografYolu))
+                        {
+                            <img src="@h.FotografYolu" alt="@h.Ad" />
+                        }
+                        else
+                        {
+                            <span class="vk-polaroid-harf">@h.Ad[0]</span>
+                        }
+                        <span class="vk-tur-rozet">@TurkceAdlar.Tur(h.Tur)</span>
+                    </div>
+                    <div class="vk-polaroid-yazi">
+                        <h2>@h.Ad</h2>
+                        <p>@(string.IsNullOrEmpty(h.Irk) ? TurkceAdlar.Tur(h.Tur) : h.Irk)</p>
+                        <div class="vk-cipler">
+                            <span><partial name="_Ikon" model="@("kalp")" />@TurkceAdlar.Yas(h.DogumTarihi)</span>
+                            <span><partial name="_Ikon" model="@("terazi")" />@h.Kilo.ToString("0.##") kg</span>
+                        </div>
                         @if (!h.KendisininMi)
                         {
-                            <p class="mb-0 small text-muted">Sahibi: @h.SahipAdi</p>
+                            <p class="small mt-2 mb-0">Sahibi: @h.SahipAdi</p>
                         }
                     </div>
-                    <div class="card-footer bg-transparent border-0 pt-0">
-                        <a asp-action="Details" asp-route-id="@h.Id" class="btn btn-sm btn-outline-primary">Ayrıntılar</a>
-                    </div>
-                </div>
+                </a>
+            </div>
+        }
+        @if (uyeMi)
+        {
+            @* Listenin sonunda her zaman "yeni ekle" kartı; liste boşken tek kart bu olur *@
+            <div class="col-sm-6 col-lg-4 col-xl-3">
+                <a asp-action="Create" class="vk-polaroid vk-polaroid-yeni">
+                    <span class="vk-yeni-arti"><partial name="_Ikon" model="@("arti")" /></span>
+                    <strong>Yeni hayvan ekle</strong>
+                    <span class="small">
+                        @(Model.Count == 0 ? "Randevu alabilmek için önce hayvanınızı ekleyin." : "Bir dostunuzu daha kaydedin.")
+                    </span>
+                </a>
             </div>
         }
     </div>

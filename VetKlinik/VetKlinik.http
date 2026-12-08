@@ -1,0 +1,115 @@
+# VetKlinik REST API örnek istekleri
+# Visual Studio (2022 17.8+) veya VS Code "REST Client" eklentisiyle her isteğin üstündeki
+# "Send Request" bağlantısına basarak çalıştırılır. Önce uygulamayı başlatın: dotnet run
+#
+# GİRİŞ GEREKTİREN İSTEKLER İÇİN iki yol var:
+#
+# 1) Erişim anahtarı (önerilen):
+#    Siteye giriş yapın (uye@vetklinik.test / Uye12345), sağ üstteki menüden
+#    "Erişim Anahtarlarım" sayfasında anahtar oluşturun ve aşağıdaki @anahtar satırına yapıştırın.
+#    Rapor isteği için admin hesabıyla (b241210104@sakarya.edu.tr / sau) ayrı bir anahtar
+#    oluşturup @adminAnahtar satırına yapıştırın.
+#
+# 2) Tarayıcı çerezi:
+#    Tarayıcıda siteye giriş yapın, geliştirici araçlarında (F12) Application/Depolama > Cookies
+#    bölümünden ".AspNetCore.Identity.Application" çerezinin değerini kopyalayın ve
+#    Authorization satırı yerine şu satırı ekleyin:
+#    Cookie: .AspNetCore.Identity.Application=<kopyalanan değer>
+
+@baseUrl = http://localhost:5204
+@anahtar = vk_BURAYA_UYE_ANAHTARI
+@adminAnahtar = vk_BURAYA_ADMIN_ANAHTARI
+
+### Aktif hizmetler (girişsiz, 200)
+GET {{baseUrl}}/api/hizmetler
+
+### Tek hizmet (200; olmayan id için 404)
+GET {{baseUrl}}/api/hizmetler/1
+
+### Tüm veteriner hekimler (girişsiz, 200)
+GET {{baseUrl}}/api/veterinerler
+
+### LINQ filtresi: Kısırlaştırma (hizmetId=3) veren hekimler
+GET {{baseUrl}}/api/veterinerler?hizmetId=3
+
+### LINQ filtresi: uzmanlık adına göre
+GET {{baseUrl}}/api/veterinerler?uzmanlik=cerrahi
+
+### Belirli tarihte, seçilen hizmet için uygun hekimler ve boş saatleri
+GET {{baseUrl}}/api/veterinerler/uygun?hizmetId=1&tarih=2026-12-14
+
+### Tarih verilmezse 400 ProblemDetails
+GET {{baseUrl}}/api/veterinerler/uygun?hizmetId=1
+
+### Girişsiz istek: 401 (giriş sayfasına yönlendirme yapılmaz)
+GET {{baseUrl}}/api/hayvanlar
+
+### Kullanıcının hayvanları
+GET {{baseUrl}}/api/hayvanlar
+Authorization: Bearer {{anahtar}}
+
+### Pamuk'un aşı geçmişi ve yaklaşan aşıları
+GET {{baseUrl}}/api/hayvanlar/1/asilar
+Authorization: Bearer {{anahtar}}
+
+### Olmayan veya başkasına ait hayvan: 404 "Kayıt bulunamadı"
+GET {{baseUrl}}/api/hayvanlar/999/asilar
+Authorization: Bearer {{anahtar}}
+
+### Kullanıcının randevuları (isteğe bağlı durum filtresi: Bekliyor, Onaylandi, Reddedildi, Tamamlandi, IptalEdildi)
+GET {{baseUrl}}/api/randevular?durum=Bekliyor
+Authorization: Bearer {{anahtar}}
+
+### Randevu oluşturma: 201 Created + Location başlığı
+# Tarihi ileri bir hafta içi gününe göre değiştirin.
+POST {{baseUrl}}/api/randevular
+Authorization: Bearer {{anahtar}}
+Content-Type: application/json
+
+{
+  "evcilHayvanId": 1,
+  "hizmetId": 1,
+  "veterinerId": 1,
+  "baslangic": "2026-12-14T10:00:00",
+  "sahipNotu": "api"
+}
+
+### Aynı hekime 10:15: çakışma, 400 ProblemDetails ("Hekimin 10:00-10:30 arasında başka bir randevusu var.")
+POST {{baseUrl}}/api/randevular
+Authorization: Bearer {{anahtar}}
+Content-Type: application/json
+
+{
+  "evcilHayvanId": 1,
+  "hizmetId": 1,
+  "veterinerId": 1,
+  "baslangic": "2026-12-14T10:15:00"
+}
+
+### Eksik alanlar: 400, alan bazında Türkçe hatalar
+POST {{baseUrl}}/api/randevular
+Authorization: Bearer {{anahtar}}
+Content-Type: application/json
+
+{
+  "evcilHayvanId": 1
+}
+
+### Ciro raporu üye anahtarıyla: 403
+GET {{baseUrl}}/api/raporlar/hizmet-ciro
+Authorization: Bearer {{anahtar}}
+
+### Hizmet türüne göre randevu sayısı ve ciro (admin)
+GET {{baseUrl}}/api/raporlar/hizmet-ciro
+Authorization: Bearer {{adminAnahtar}}
+
+### Tarih aralıklı rapor (bitiş günü dahil)
+GET {{baseUrl}}/api/raporlar/hizmet-ciro?baslangic=2026-12-01&bitis=2026-12-31
+Authorization: Bearer {{adminAnahtar}}
+
+### Bitiş başlangıçtan önce: 400
+GET {{baseUrl}}/api/raporlar/hizmet-ciro?baslangic=2026-12-31&bitis=2026-12-01
+Authorization: Bearer {{adminAnahtar}}
+
+### OpenAPI belgesi (yalnızca Development ortamında)
+GET {{baseUrl}}/openapi/v1.json

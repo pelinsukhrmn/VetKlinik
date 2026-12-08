@@ -1,0 +1,100 @@
+@model VetKlinik.Controllers.ErisimAnahtariSayfaModel
+@{
+    ViewData["Title"] = "Erişim Anahtarlarım";
+    var mcpAdresi = $"{Context.Request.Scheme}://{Context.Request.Host}/mcp";
+}
+
+<header class="vk-bant">
+    <span class="vk-bant-ikon"><partial name="_Ikon" model="@("anahtar")" /></span>
+    <div>
+        <h1>Erişim Anahtarlarım</h1>
+        <p>Bir MCP istemcisinin (ör. MCP Inspector) veya REST API araçlarının sizin adınıza bağlanması için.</p>
+    </div>
+</header>
+
+@if (Model.YeniAnahtar is not null)
+{
+    <div class="alert alert-warning">
+        <strong>Yeni anahtarınız:</strong> bu anahtar sadece şimdi gösteriliyor. Kopyalayıp güvenli bir yere kaydedin.
+        <div class="input-group mt-2">
+            <input type="text" id="yeniAnahtar" class="form-control font-monospace" value="@Model.YeniAnahtar" readonly />
+            <button type="button" class="btn btn-primary" onclick="navigator.clipboard.writeText(document.getElementById('yeniAnahtar').value); this.textContent='Kopyalandı';">Kopyala</button>
+        </div>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="kart p-4">
+            <h2 class="h5">Anahtarlar</h2>
+            @if (Model.Anahtarlar.Count == 0)
+            {
+                <p class="text-muted mb-0">Henüz anahtar oluşturmadınız.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>Ad</th><th>Anahtar</th><th>Oluşturma</th><th>Son kullanım</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var a in Model.Anahtarlar)
+                            {
+                                <tr class="@(a.IptalMi ? "text-muted" : "")">
+                                    <td>@a.Ad</td>
+                                    <td class="font-monospace small">@a.OnEk…</td>
+                                    <td class="small">@a.OlusturulmaTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                                    <td class="small">@(a.SonKullanimTarihi?.ToString("dd.MM.yyyy HH:mm") ?? "-")</td>
+                                    <td class="text-end">
+                                        @if (a.IptalMi)
+                                        {
+                                            <span class="badge text-bg-secondary">İptal edildi</span>
+                                        }
+                                        else
+                                        {
+                                            <form asp-action="IptalEt" asp-route-id="@a.Id" method="post"
+                                                  onsubmit="return confirm('Anahtar iptal edilsin mi? Bu işlem geri alınamaz.');">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">İptal et</button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+            <form asp-action="Olustur" method="post" class="row g-2 align-items-end mt-3">
+                <div class="col-sm-8">
+                    <label asp-for="Ad" class="form-label"></label>
+                    <input asp-for="Ad" class="form-control" placeholder="örn. MCP Inspector" />
+                    <span asp-validation-for="Ad" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-4">
+                    <button type="submit" class="btn btn-primary w-100">Yeni anahtar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="kart p-4 small">
+            <h2 class="h5">Nasıl kullanılır?</h2>
+            <p class="mb-2"><strong>MCP Inspector</strong></p>
+            <ol class="ps-3">
+                <li>Komut satırında: <code>npx @@modelcontextprotocol/inspector</code></li>
+                <li>Transport Type: <strong>Streamable HTTP</strong></li>
+                <li>URL: <code>@mcpAdresi</code></li>
+                <li>Authentication bölümünde başlık: <code>Authorization</code>, değer: <code>Bearer vk_...</code></li>
+                <li>Connect → Tools → List Tools</li>
+            </ol>
+            <p class="mb-2"><strong>REST API</strong></p>
+            <p class="mb-0">İsteğe <code>Authorization: Bearer vk_...</code> başlığını ekleyin. Anahtar sizin yetkilerinizle çalışır:
+                sadece sizin görebildiğiniz veriye erişir.</p>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

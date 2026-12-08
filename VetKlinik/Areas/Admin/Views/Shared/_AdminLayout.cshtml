@@ -1,0 +1,16 @@
+@{
+    // Admin sayfaları ana şablonun içinde, solda sabit bir yan menüyle açılır
+    Layout = "/Views/Shared/_Layout.cshtml";
+}
+<div class="row g-4">
+    <aside class="col-lg-3 col-xl-2">
+        <partial name="_AdminMenu" />
+    </aside>
+    <div class="col-lg-9 col-xl-10 vk-admin-icerik">
+        @RenderBody()
+    </div>
+</div>
+
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}

@@ -4,16 +4,20 @@
     var gecmis = (RandevuTabloModel)ViewBag.Gecmis;
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Randevularım</h1>
+<header class="vk-bant">
+    <span class="vk-bant-ikon"><partial name="_Ikon" model="@("takvim")" /></span>
+    <div class="flex-grow-1">
+        <h1>Randevularım</h1>
+        <p>@yaklasan.Satirlar.Count yaklaşan randevunuz var. Onaylanan randevuyu takviminize ekleyebilirsiniz.</p>
+    </div>
     @if (User.IsInRole(Roller.Uye))
     {
         <a asp-action="Create" class="btn btn-primary">+ Randevu al</a>
     }
-</div>
+</header>
 
-<h2 class="h5">Yaklaşan randevular</h2>
-<partial name="_RandevuTablosu" model="yaklasan" />
+<h2 class="vk-ara-baslik">Yaklaşan randevular</h2>
+<partial name="_RandevuKartlari" model="yaklasan" />
 
-<h2 class="h5 mt-4">Geçmiş ve sonuçlanan randevular</h2>
+<h2 class="vk-ara-baslik mt-5">Geçmiş ve sonuçlanan randevular</h2>
 <partial name="_RandevuTablosu" model="gecmis" />

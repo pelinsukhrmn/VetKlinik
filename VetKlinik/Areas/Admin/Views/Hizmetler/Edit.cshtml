@@ -3,8 +3,6 @@
     ViewData["Title"] = "Hizmeti Düzenle";
 }
 
-<partial name="_AdminMenu" />
-
 <h1 class="h3 mb-3">Hizmeti Düzenle</h1>
 
 <div class="row">
@@ -13,7 +11,7 @@
             Süre veya ücret değişikliği sadece yeni randevulara uygulanır. Mevcut randevular,
             oluşturuldukları andaki süre ve ücreti korur.
         </div>
-        <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+        <form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="kart vk-form-kagidi">
             <partial name="_Form" model="Model" />
             <button type="submit" class="btn btn-primary">Kaydet</button>
             <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>

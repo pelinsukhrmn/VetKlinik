@@ -24,6 +24,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<VeterinerIzin> VeterinerIzinleri => Set<VeterinerIzin>();
     public DbSet<KiloOlcumu> KiloOlcumleri => Set<KiloOlcumu>();
     public DbSet<RandevuDurumGecmisi> RandevuDurumGecmisleri => Set<RandevuDurumGecmisi>();
+    public DbSet<KullaniciErisimAnahtari> ErisimAnahtarlari => Set<KullaniciErisimAnahtari>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -155,6 +156,18 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
              .WithMany()
              .HasForeignKey(g => g.DegistirenKullaniciId)
              .OnDelete(DeleteBehavior.Restrict);
+        });
+    
+        builder.Entity<KullaniciErisimAnahtari>(e =>
+        {
+            // Her istekte özetle arandığı için indeksli ve benzersiz
+            e.HasIndex(a => a.AnahtarHash).IsUnique();
+
+            // Kullanıcı silinirse anahtarları da silinir
+            e.HasOne(a => a.Kullanici)
+             .WithMany()
+             .HasForeignKey(a => a.KullaniciId)
+             .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

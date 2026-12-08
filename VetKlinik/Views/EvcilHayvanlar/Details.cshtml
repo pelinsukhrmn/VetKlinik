@@ -14,108 +14,107 @@
     };
 }
 
-<div class="row g-4">
-    <div class="col-md-4">
-        @if (!string.IsNullOrEmpty(h.FotografYolu))
+<section class="vk-profil">
+    <div class="vk-profil-kapak"></div>
+    <div class="vk-profil-govde">
+        <div class="vk-profil-foto">
+            @if (!string.IsNullOrEmpty(h.FotografYolu))
+            {
+                <img src="@h.FotografYolu" alt="@h.Ad" />
+            }
+            else
+            {
+                <span>@h.Ad[0]</span>
+            }
+        </div>
+        <div class="flex-grow-1">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                <div>
+                    <h1 class="mb-0">@h.Ad</h1>
+                    <p class="text-muted mb-0">@TurkceAdlar.Tur(h.Tur)@(string.IsNullOrEmpty(h.Irk) ? "" : $" · {h.Irk}") &middot; Sahibi: @Model.SahipAdi</p>
+                </div>
+                <div class="d-flex flex-wrap gap-1">
+                    @if (Model.RandevuAlabilir)
+                    {
+                        <a asp-controller="Randevular" asp-action="Create" asp-route-hayvanId="@h.Id" class="btn btn-sm btn-primary">Randevu al</a>
+                    }
+                    @if (Model.Duzenleyebilir)
+                    {
+                        <a asp-action="Edit" asp-route-id="@h.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                        <a asp-action="Delete" asp-route-id="@h.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                    }
+                </div>
+            </div>
+            <dl class="vk-olculer">
+                <div><dt>Doğum tarihi</dt><dd>@h.DogumTarihi.ToString("dd.MM.yyyy")</dd></div>
+                <div><dt>Yaş</dt><dd>@TurkceAdlar.Yas(h.DogumTarihi)</dd></div>
+                <div><dt>Kilo</dt><dd>@h.Kilo.ToString("0.##") kg</dd></div>
+                <div><dt>Aşı kaydı</dt><dd>@Model.Asilar.Count</dd></div>
+            </dl>
+        </div>
+    </div>
+</section>
+
+<div class="row g-4 mt-1">
+@* ---------------- Aşılar ---------------- *@
+<section class="col-lg-6">
+    <div class="kart h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 mb-0"><partial name="_Ikon" model="@("asi")" /> Aşı takvimi</h2>
+            @if (Model.AsiGirebilir)
+            {
+                <a asp-controller="AsiKayitlari" asp-action="Create" asp-route-hayvanId="@h.Id" class="btn btn-sm btn-primary">+ Aşı ekle</a>
+            }
+        </div>
+
+        @if (gecikmis.Count > 0 || yaklasan.Count > 0)
         {
-            <img src="@h.FotografYolu" alt="@h.Ad" class="img-fluid rounded" />
+            <div class="alert @(gecikmis.Count > 0 ? "alert-danger" : "alert-warning") py-2 small">
+                @if (gecikmis.Count > 0)
+                {
+                    <div><strong>Gecikmiş aşı:</strong> @string.Join(", ", gecikmis.Select(a => $"{a.AsiAdi} ({AsiTakvimi.Aciklama(a)})"))</div>
+                }
+                @if (yaklasan.Count > 0)
+                {
+                    <div><strong>Yaklaşan aşı:</strong> @string.Join(", ", yaklasan.Select(a => $"{a.AsiAdi} ({a.SonrakiDozTarihi:dd.MM.yyyy}, {AsiTakvimi.Aciklama(a)})"))</div>
+                }
+            </div>
+        }
+
+        @if (Model.Asilar.Count == 0)
+        {
+            <p class="text-muted mb-0">Aşı kaydı yok.</p>
         }
         else
         {
-            <div class="bg-light rounded d-flex align-items-center justify-content-center text-secondary"
-                 style="height: 240px; font-size: 4rem;">@h.Ad[0]</div>
-        }
-    </div>
-    <div class="col-md-8">
-        <div class="d-flex justify-content-between align-items-start">
-            <h1 class="h3">@h.Ad</h1>
-            <div class="text-nowrap">
-                @if (Model.RandevuAlabilir)
+            <ol class="vk-zaman list-unstyled mb-0">
+                @foreach (var a in Model.Asilar)
                 {
-                    <a asp-controller="Randevular" asp-action="Create" asp-route-hayvanId="@h.Id" class="btn btn-sm btn-primary">Randevu al</a>
-                }
-                @if (Model.Duzenleyebilir)
-                {
-                    <a asp-action="Edit" asp-route-id="@h.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
-                    <a asp-action="Delete" asp-route-id="@h.Id" class="btn btn-sm btn-outline-danger">Sil</a>
-                }
-            </div>
-        </div>
-
-        <table class="table table-sm w-auto">
-            <tbody>
-                <tr><th class="pe-4">Tür</th><td>@TurkceAdlar.Tur(h.Tur)</td></tr>
-                <tr><th class="pe-4">Irk</th><td>@(h.Irk ?? "-")</td></tr>
-                <tr><th class="pe-4">Doğum tarihi</th><td>@h.DogumTarihi.ToString("dd.MM.yyyy") (@TurkceAdlar.Yas(h.DogumTarihi))</td></tr>
-                <tr><th class="pe-4">Kilo</th><td>@h.Kilo.ToString("0.##") kg</td></tr>
-                <tr><th class="pe-4">Sahibi</th><td>@Model.SahipAdi</td></tr>
-            </tbody>
-        </table>
-    </div>
-</div>
-
-@* ---------------- Aşılar ---------------- *@
-<section class="mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-2">
-        <h2 class="h5 mb-0">Aşı kayıtları</h2>
-        @if (Model.AsiGirebilir)
-        {
-            <a asp-controller="AsiKayitlari" asp-action="Create" asp-route-hayvanId="@h.Id" class="btn btn-sm btn-primary">+ Aşı ekle</a>
-        }
-    </div>
-
-    @if (gecikmis.Count > 0 || yaklasan.Count > 0)
-    {
-        <div class="alert @(gecikmis.Count > 0 ? "alert-danger" : "alert-warning") py-2">
-            @if (gecikmis.Count > 0)
-            {
-                <div><strong>Gecikmiş aşı:</strong> @string.Join(", ", gecikmis.Select(a => $"{a.AsiAdi} ({AsiTakvimi.Aciklama(a)})"))</div>
-            }
-            @if (yaklasan.Count > 0)
-            {
-                <div><strong>Yaklaşan aşı:</strong> @string.Join(", ", yaklasan.Select(a => $"{a.AsiAdi} ({a.SonrakiDozTarihi:dd.MM.yyyy}, {AsiTakvimi.Aciklama(a)})"))</div>
-            }
-        </div>
-    }
-
-    @if (Model.Asilar.Count == 0)
-    {
-        <p class="text-muted">Aşı kaydı yok.</p>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table table-sm align-middle">
-                <thead>
-                    <tr>
-                        <th>Aşı</th>
-                        <th>Yapıldığı tarih</th>
-                        <th>Sonraki doz</th>
-                        <th>Durum</th>
-                        <th>Not</th>
-                        @if (Model.AsiGirebilir) { <th></th> }
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var a in Model.Asilar)
+                    // Renk + metin birlikte: renk körü kullanıcı da durumu okuyabilir
+                    var renk = a.Durum switch
                     {
-                        // Renk + metin birlikte: renk körü kullanıcı da durumu okuyabilir
-                        var renk = a.Durum switch
-                        {
-                            AsiDurumu.Gecikmis => "danger",
-                            AsiDurumu.Yaklasiyor => "warning",
-                            AsiDurumu.Guncel => "success",
-                            _ => "secondary"
-                        };
-                        <tr class="@(a.Durum == AsiDurumu.Yenilendi ? "text-muted" : "")">
-                            <td>@a.AsiAdi</td>
-                            <td>@a.YapilmaTarihi.ToString("dd.MM.yyyy")</td>
-                            <td>@(a.SonrakiDozTarihi?.ToString("dd.MM.yyyy") ?? "-")</td>
-                            <td><span class="badge text-bg-@renk">@AsiTakvimi.Aciklama(a)</span></td>
-                            <td class="small">@a.Notlar</td>
+                        AsiDurumu.Gecikmis => "danger",
+                        AsiDurumu.Yaklasiyor => "warning",
+                        AsiDurumu.Guncel => "success",
+                        _ => "secondary"
+                    };
+                    <li class="vk-zaman-oge vk-nokta-@renk @(a.Durum == AsiDurumu.Yenilendi ? "soluk" : "")">
+                        <div class="d-flex flex-wrap justify-content-between gap-2">
+                            <div>
+                                <strong>@a.AsiAdi</strong>
+                                <span class="badge text-bg-@renk ms-1">@AsiTakvimi.Aciklama(a)</span>
+                                <div class="small text-muted">
+                                    Yapıldı: @a.YapilmaTarihi.ToString("dd.MM.yyyy")
+                                    &middot; Sonraki doz: @(a.SonrakiDozTarihi?.ToString("dd.MM.yyyy") ?? "-")
+                                </div>
+                                @if (!string.IsNullOrEmpty(a.Notlar))
+                                {
+                                    <div class="small">@a.Notlar</div>
+                                }
+                            </div>
                             @if (Model.AsiGirebilir)
                             {
-                                <td class="text-end text-nowrap">
+                                <div class="text-nowrap">
                                     <a asp-controller="AsiKayitlari" asp-action="Edit" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
                                     @* Soru metni data-soru'da: aşı adında ' olsa bile JavaScript bozulmaz *@
                                     <form asp-controller="AsiKayitlari" asp-action="Delete" asp-route-id="@a.Id" method="post" class="d-inline"
@@ -123,19 +122,20 @@
                                           onsubmit="return confirm(this.dataset.soru);">
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
                                     </form>
-                                </td>
+                                </div>
                             }
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    }
+                        </div>
+                    </li>
+                }
+            </ol>
+        }
+    </div>
 </section>
 
 @* ---------------- Kilo takibi ---------------- *@
-<section class="mt-4">
-    <h2 class="h5">Kilo takibi</h2>
+<section class="col-lg-6">
+  <div class="kart h-100">
+    <h2 class="h5 mb-3"><partial name="_Ikon" model="@("grafik")" /> Kilo takibi</h2>
     @if (Model.KiloNoktalari.Count < 2)
     {
         <p class="text-muted">
@@ -148,7 +148,7 @@
     }
     else
     {
-        <div style="position: relative; height: 260px; max-width: 48rem;">
+        <div style="position: relative; height: 260px;">
             <canvas id="kiloGrafigi" aria-label="@h.Ad kilo grafiği" role="img"></canvas>
         </div>
         <p class="small text-muted mt-1 mb-1">● Sahip/kayıt güncellemesi &nbsp; ◆ Muayenede hekimin ölçtüğü</p>
@@ -167,7 +167,9 @@
             </table>
         </details>
     }
+  </div>
 </section>
+</div>
 
 @* ---------------- Randevu ve muayene geçmişi ---------------- *@
 <section class="mt-4">
@@ -194,15 +196,17 @@
                     datasets: [{
                         label: 'Kilo (kg)',
                         data: noktalar.map(function (n) { return n.kilo; }),
-                        borderColor: '#0d6efd',
+                        borderColor: '#5a8f29',
                         borderWidth: 2,
+                        fill: true,
+                        backgroundColor: 'rgba(160, 200, 70, 0.15)',
                         tension: 0.2,
                         // Muayene ölçümü: içi dolu koyu elmas; diğerleri: içi beyaz daire (renk + şekil)
                         pointStyle: noktalar.map(function (n) { return n.muayene ? 'rectRot' : 'circle'; }),
                         pointRadius: noktalar.map(function (n) { return n.muayene ? 6 : 4; }),
                         pointHoverRadius: 8,
-                        pointBackgroundColor: noktalar.map(function (n) { return n.muayene ? '#0a3d8f' : '#ffffff'; }),
-                        pointBorderColor: '#0d6efd',
+                        pointBackgroundColor: noktalar.map(function (n) { return n.muayene ? '#3d6b15' : '#ffffff'; }),
+                        pointBorderColor: '#5a8f29',
                         pointBorderWidth: 2
                     }]
                 },

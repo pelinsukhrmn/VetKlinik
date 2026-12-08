@@ -4,49 +4,72 @@
     ViewData["Title"] = "Üye Ol";
 }
 
-<div class="row justify-content-center">
-    <div class="col-md-7 col-lg-5">
-        <h1 class="h3 mb-3">Üye Ol</h1>
-        <p class="text-muted">Evcil hayvanlarınızı kaydetmek ve randevu almak için hesap oluşturun.</p>
+<div class="row align-items-center justify-content-center g-5 py-lg-4">
+    <div class="col-lg-5 d-none d-lg-block vk-hero">
+        <h1 class="mb-3">
+            Aramıza <span class="koyu">katılın,</span>
+            <span class="vurgu-cizgi">dostunuzun sağlığı takipte</span>
+        </h1>
+        <p class="lead mb-4">Üye olduktan sonra şunları yapabilirsiniz:</p>
+        <ul class="list-unstyled vk-liste">
+            <li><partial name="_Pati" model="18" />Birden fazla evcil hayvan kaydetmek</li>
+            <li><partial name="_Pati" model="18" />Aşı geçmişi ve yaklaşan aşıları görmek</li>
+            <li><partial name="_Pati" model="18" />Uygun hekimden çevrim içi randevu almak</li>
+        </ul>
+    </div>
 
-        <form method="post" asp-route-returnUrl="@Model.ReturnUrl">
-            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="col-md-8 col-lg-6">
+        <div class="kart vk-form-kart">
+            <div class="vk-form-ikon"><partial name="_Pati" model="28" /></div>
+            <h2 class="h3 text-center mb-4">Üye Ol</h2>
 
-            <div class="row g-2">
-                <div class="col-sm-6 form-floating mb-3">
-                    <input asp-for="Input.Ad" class="form-control" placeholder="Ad" autocomplete="given-name" />
-                    <label asp-for="Input.Ad"></label>
-                    <span asp-validation-for="Input.Ad" class="text-danger"></span>
+            <form method="post" asp-route-returnUrl="@Model.ReturnUrl">
+                <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <div class="form-floating">
+                            <input asp-for="Input.Ad" class="form-control" placeholder="Ad" autocomplete="given-name" />
+                            <label asp-for="Input.Ad"></label>
+                        </div>
+                        <span asp-validation-for="Input.Ad" class="text-danger small"></span>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="form-floating">
+                            <input asp-for="Input.Soyad" class="form-control" placeholder="Soyad" autocomplete="family-name" />
+                            <label asp-for="Input.Soyad"></label>
+                        </div>
+                        <span asp-validation-for="Input.Soyad" class="text-danger small"></span>
+                    </div>
                 </div>
-                <div class="col-sm-6 form-floating mb-3">
-                    <input asp-for="Input.Soyad" class="form-control" placeholder="Soyad" autocomplete="family-name" />
-                    <label asp-for="Input.Soyad"></label>
-                    <span asp-validation-for="Input.Soyad" class="text-danger"></span>
+
+                <div class="form-floating mb-3">
+                    <input asp-for="Input.Email" class="form-control" placeholder="ornek@mail.com" autocomplete="username" />
+                    <label asp-for="Input.Email"></label>
+                    <span asp-validation-for="Input.Email" class="text-danger small"></span>
                 </div>
-            </div>
 
-            <div class="form-floating mb-3">
-                <input asp-for="Input.Email" class="form-control" placeholder="ornek@mail.com" autocomplete="username" />
-                <label asp-for="Input.Email"></label>
-                <span asp-validation-for="Input.Email" class="text-danger"></span>
-            </div>
+                <div class="form-floating mb-3">
+                    <input asp-for="Input.Password" class="form-control" placeholder="Şifre" autocomplete="new-password" />
+                    <label asp-for="Input.Password"></label>
+                    <span asp-validation-for="Input.Password" class="text-danger small"></span>
+                </div>
 
-            <div class="form-floating mb-3">
-                <input asp-for="Input.Password" class="form-control" placeholder="Şifre" autocomplete="new-password" />
-                <label asp-for="Input.Password"></label>
-                <span asp-validation-for="Input.Password" class="text-danger"></span>
-            </div>
+                <div class="form-floating mb-2">
+                    <input asp-for="Input.ConfirmPassword" class="form-control" placeholder="Şifre (tekrar)" autocomplete="new-password" />
+                    <label asp-for="Input.ConfirmPassword"></label>
+                    <span asp-validation-for="Input.ConfirmPassword" class="text-danger small"></span>
+                </div>
 
-            <div class="form-floating mb-3">
-                <input asp-for="Input.ConfirmPassword" class="form-control" placeholder="Şifre (tekrar)" autocomplete="new-password" />
-                <label asp-for="Input.ConfirmPassword"></label>
-                <span asp-validation-for="Input.ConfirmPassword" class="text-danger"></span>
-            </div>
+                <p class="small text-muted mb-4">Şifre en az 6 karakter olmalı; büyük harf, küçük harf ve rakam içermelidir.</p>
 
-            <p class="small text-muted">Şifre en az 6 karakter olmalı; büyük harf, küçük harf ve rakam içermelidir.</p>
+                <button type="submit" class="btn btn-primary btn-lg w-100">Üye Ol</button>
+            </form>
 
-            <button type="submit" class="btn btn-primary w-100">Üye Ol</button>
-        </form>
+            <p class="text-center mt-4 mb-0">
+                Zaten üye misiniz? <a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl" class="fw-semibold">Giriş yapın</a>
+            </p>
+        </div>
     </div>
 </div>
 

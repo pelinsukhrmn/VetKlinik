@@ -1,75 +1,105 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+﻿@using VetKlinik.Models
+@{
+    // Menüde bulunulan sayfayı işaretlemek için
+    var kontrolcu = ViewContext.RouteData.Values["controller"]?.ToString();
+    var alan = ViewContext.RouteData.Values["area"]?.ToString();
+    string Aktif(string c, string? a = null) =>
+        string.Equals(kontrolcu, c, StringComparison.OrdinalIgnoreCase) && string.Equals(alan ?? "", a ?? "", StringComparison.OrdinalIgnoreCase)
+            ? "nav-link active" : "nav-link";
+
+    // Her bölümün kendi vurgu rengi ve zemini var (site.css: .bolum-...)
+    var bolum = alan switch
+    {
+        "Admin" => "admin",
+        "Identity" => "hesap",
+        _ => kontrolcu switch
+        {
+            "EvcilHayvanlar" or "AsiKayitlari" => "hayvan",
+            "Randevular" => User.IsInRole(Roller.Uye) ? "randevu" : "hekim",
+            "HekimPaneli" => "hekim",
+            "ErisimAnahtarlari" => "anahtar",
+            "Home" => "ana",
+            _ => "genel"
+        }
+    };
+}
+<!DOCTYPE html>
+<html lang="tr">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - VetKlinik</title>
     <script type="importmap"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Open+Sans:wght@400;600;700&display=swap" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/VetKlinik.styles.css" asp-append-version="true" />
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">VetKlinik</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+<body class="bolum-@bolum">
+    <header class="container pt-3 mb-4">
+        <nav class="navbar navbar-expand-md navbar-light vk-nav">
+            <div class="container-fluid px-0">
+                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                    <partial name="_Pati" model="24" />VetKlinik
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#anaMenu"
+                        aria-controls="anaMenu" aria-expanded="false" aria-label="Menüyü aç/kapat">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-    <li class="nav-item">
-        <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-    </li>
-    @if (User.Identity?.IsAuthenticated == true)
-    {
-        <li class="nav-item">
-            <a class="nav-link text-dark" asp-area="" asp-controller="EvcilHayvanlar" asp-action="Index">
-                @(User.IsInRole(VetKlinik.Models.Roller.Uye) ? "Hayvanlarım" : "Hayvanlar")
-            </a>
-        </li>
-    }
-    @if (User.IsInRole(VetKlinik.Models.Roller.Uye))
-    {
-        <li class="nav-item">
-            <a class="nav-link text-dark" asp-area="" asp-controller="Randevular" asp-action="Index">Randevularım</a>
-        </li>
-    }
-    @if (User.IsInRole(VetKlinik.Models.Roller.Veteriner))
-    {
-        <li class="nav-item">
-            <a class="nav-link text-dark" asp-area="" asp-controller="HekimPaneli" asp-action="Index">Randevu Paneli</a>
-        </li>
-    }
-    @if (User.IsInRole(VetKlinik.Models.Roller.Admin))
-    {
-        <li class="nav-item">
-            <a class="nav-link text-dark" asp-area="Admin" asp-controller="Panel" asp-action="Index">Yönetim</a>
-        </li>
-    }
-</ul>
+                <div class="collapse navbar-collapse" id="anaMenu">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item">
+                            <a class="@Aktif("Home")" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+                        </li>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <a class="@Aktif("EvcilHayvanlar")" asp-area="" asp-controller="EvcilHayvanlar" asp-action="Index">
+                                    @(User.IsInRole(Roller.Uye) ? "Hayvanlarım" : "Hayvanlar")
+                                </a>
+                            </li>
+                        }
+                        @if (User.IsInRole(Roller.Uye))
+                        {
+                            <li class="nav-item">
+                                <a class="@Aktif("Randevular")" asp-area="" asp-controller="Randevular" asp-action="Index">Randevularım</a>
+                            </li>
+                        }
+                        @if (User.IsInRole(Roller.Veteriner))
+                        {
+                            <li class="nav-item">
+                                <a class="@Aktif("HekimPaneli")" asp-area="" asp-controller="HekimPaneli" asp-action="Index">Randevu Paneli</a>
+                            </li>
+                        }
+                        @if (User.IsInRole(Roller.Admin))
+                        {
+                            <li class="nav-item">
+                                <a class="@(alan == "Admin" ? "nav-link active" : "nav-link")" asp-area="Admin" asp-controller="Panel" asp-action="Index">Yönetim</a>
+                            </li>
+                        }
+                    </ul>
                     <partial name="_LoginPartial" />
                 </div>
             </div>
         </nav>
     </header>
+
     <div class="container">
-        <main role="main" class="pb-3">
-        <partial name="_Bildirim" />
+        <main role="main" class="pb-4">
+            <partial name="_Bildirim" />
             @RenderBody()
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - VetKlinik - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <footer class="border-top footer text-muted small">
+        <div class="container d-flex justify-content-between">
+            <span>&copy; @DateTime.Today.Year VetKlinik<span class="d-none d-sm-inline"> &middot; Veteriner Kliniği Randevu ve Hasta Takip Sistemi</span></span>
+            <span class="d-none d-md-inline">Sakarya Üniversitesi &middot; Web Programlama</span>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

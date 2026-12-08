@@ -1,22 +1,31 @@
 @{
     var aktif = ViewContext.RouteData.Values["controller"]?.ToString();
-    var sekmeler = new (string Controller, string Baslik)[]
+    var gruplar = new (string Grup, (string Controller, string Baslik, string Ikon)[] Ogeler)[]
     {
-        ("Panel", "Özet"),
-        ("Randevular", "Randevular"),
-        ("Hizmetler", "Hizmetler"),
-        ("Veterinerler", "Veterinerler"),
-        ("Uzmanliklar", "Uzmanlıklar"),
-        ("AsiSablonlari", "Aşı Şablonları"),
-        ("KlinikSaatleri", "Klinik Saatleri")
+        ("Genel", new[] { ("Panel", "Özet", "grafik"), ("Randevular", "Randevular", "takvim") }),
+        ("Klinik", new[] { ("Hizmetler", "Hizmetler", "etiket"), ("Veterinerler", "Veterinerler", "steteskop"),
+                           ("Uzmanliklar", "Uzmanlıklar", "liste"), ("AsiSablonlari", "Aşı Şablonları", "asi"),
+                           ("KlinikSaatleri", "Klinik Saatleri", "saat") })
     };
 }
-<ul class="nav nav-pills mb-4">
-    @foreach (var s in sekmeler)
+<nav class="vk-yan-menu" aria-label="Yönetim menüsü">
+    <div class="vk-yan-baslik">
+        <partial name="_Ikon" model="@("ayar")" />
+        <span>Yönetim</span>
+    </div>
+    @foreach (var g in gruplar)
     {
-        <li class="nav-item">
-            <a class="nav-link @(aktif == s.Controller ? "active" : "")"
-               asp-area="Admin" asp-controller="@s.Controller" asp-action="Index">@s.Baslik</a>
-        </li>
+        <div class="vk-yan-grup">@g.Grup</div>
+        <ul class="nav flex-column">
+            @foreach (var s in g.Ogeler)
+            {
+                <li class="nav-item">
+                    <a class="nav-link @(aktif == s.Controller ? "active" : "")" aria-current="@(aktif == s.Controller ? "page" : null)"
+                       asp-area="Admin" asp-controller="@s.Controller" asp-action="Index">
+                        <partial name="_Ikon" model="s.Ikon" />@s.Baslik
+                    </a>
+                </li>
+            }
+        </ul>
     }
-</ul>
+</nav>

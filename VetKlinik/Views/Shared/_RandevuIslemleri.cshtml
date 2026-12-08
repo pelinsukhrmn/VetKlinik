@@ -1,0 +1,37 @@
+@model RandevuSatiri
+@{
+    // Onay, red, not girme ve silme düğmeleri: tablo, kart ve ajanda görünümleri aynı partial'ı kullanır.
+    // Düğmeler sadece servis "yapabilir" derse görünür; asıl kontrol POST'ta serviste yapılır.
+    var islem = ViewData["Islem"] as bool? ?? false;
+    // İşlemden sonra kullanıcı bulunduğu listeye (filtreleriyle) geri dönsün
+    var donus = Context.Request.Path + Context.Request.QueryString;
+}
+@if (islem && Model.Onaylanabilir)
+{
+    <form asp-area="" asp-controller="Randevular" asp-action="Onayla" asp-route-id="@Model.Id"
+          method="post" class="d-inline">
+        <input type="hidden" name="donus" value="@donus" />
+        <button type="submit" class="btn btn-sm btn-success">Onayla</button>
+    </form>
+    <button type="button" class="btn btn-sm btn-outline-danger"
+            data-bs-toggle="modal" data-bs-target="#redModal"
+            data-id="@Model.Id" data-ozet="@Model.HayvanAdi - @Model.HizmetAdi, @Model.Baslangic.ToString("dd.MM.yyyy HH:mm")">
+        Reddet
+    </button>
+}
+@if (islem && Model.NotGirilebilir)
+{
+    <a asp-area="" asp-controller="Randevular" asp-action="MuayeneNotu" asp-route-id="@Model.Id"
+       class="btn btn-sm @(Model.Durum == RandevuDurumu.Tamamlandi ? "btn-outline-success" : "btn-success")">
+        @(Model.Durum == RandevuDurumu.Tamamlandi ? "Notu düzenle" : "Tamamla, not gir")
+    </a>
+}
+<a asp-area="" asp-controller="Randevular" asp-action="Details" asp-route-id="@Model.Id"
+   class="btn btn-sm btn-outline-primary">Ayrıntı</a>
+@if (islem && Model.Silinebilir)
+{
+    <form asp-area="Admin" asp-controller="Randevular" asp-action="Delete" asp-route-id="@Model.Id"
+          method="post" class="d-inline" onsubmit="return confirm('Randevu kaydı kalıcı olarak silinsin mi?');">
+        <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+    </form>
+}

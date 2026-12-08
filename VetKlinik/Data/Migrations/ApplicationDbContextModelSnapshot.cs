@@ -446,6 +446,50 @@ namespace VetKlinik.Data.Migrations
                     b.ToTable("KlinikCalismaSaatleri");
                 });
 
+            modelBuilder.Entity("VetKlinik.Models.Entities.KullaniciErisimAnahtari", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AnahtarHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IptalMi")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("KullaniciId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("OlusturulmaTarihi")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OnEk")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("SonKullanimTarihi")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AnahtarHash")
+                        .IsUnique();
+
+                    b.HasIndex("KullaniciId");
+
+                    b.ToTable("ErisimAnahtarlari");
+                });
+
             modelBuilder.Entity("VetKlinik.Models.Entities.MuayeneNotu", b =>
                 {
                     b.Property<int>("Id")
@@ -789,6 +833,17 @@ namespace VetKlinik.Data.Migrations
                     b.Navigation("EvcilHayvan");
 
                     b.Navigation("Randevu");
+                });
+
+            modelBuilder.Entity("VetKlinik.Models.Entities.KullaniciErisimAnahtari", b =>
+                {
+                    b.HasOne("VetKlinik.Models.Entities.ApplicationUser", "Kullanici")
+                        .WithMany()
+                        .HasForeignKey("KullaniciId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Kullanici");
                 });
 
             modelBuilder.Entity("VetKlinik.Models.Entities.MuayeneNotu", b =>

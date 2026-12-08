@@ -11,22 +11,35 @@
     };
 }
 
-<h1 class="h3 mb-3">Randevu Paneli</h1>
+<header class="vk-hekim-bant">
+    <div>
+        <span class="vk-hekim-tarih">@DateTime.Today.ToString("dd MMMM yyyy, dddd")</span>
+        <h1>Randevu Paneli</h1>
+        <p class="mb-0">Talepleri onaylayın, muayene sonrası notunuzu girin.</p>
+    </div>
+    <div class="vk-hekim-sayaclar">
+        <a asp-action="Index" asp-route-filtre="bekleyen">
+            <strong>@Model.BekleyenSayisi</strong><span>onay bekliyor</span>
+        </a>
+        <a asp-action="Index" asp-route-filtre="islem">
+            <strong>@Model.NotBekleyenSayisi</strong><span>not bekliyor</span>
+        </a>
+    </div>
+</header>
 
-<ul class="nav nav-pills mb-3">
+<nav class="vk-segment mb-4" aria-label="Randevu filtresi">
     @foreach (var s in sekmeler)
     {
-        <li class="nav-item">
-            <a class="nav-link @(Model.Filtre == s.Kod ? "active" : "")" asp-action="Index" asp-route-filtre="@s.Kod">
-                @s.Baslik
-                @if (s.Sayi > 0)
-                {
-                    <span class="badge text-bg-warning ms-1">@s.Sayi</span>
-                }
-            </a>
-        </li>
+        <a class="@(Model.Filtre == s.Kod ? "active" : "")" aria-current="@(Model.Filtre == s.Kod ? "page" : null)"
+           asp-action="Index" asp-route-filtre="@s.Kod">
+            @s.Baslik
+            @if (s.Sayi > 0)
+            {
+                <span class="vk-segment-sayi">@s.Sayi</span>
+            }
+        </a>
     }
-</ul>
+</nav>
 
-<partial name="_RandevuTablosu" model="Model.Tablo" />
+<partial name="_RandevuAjanda" model="Model.Tablo" />
 <partial name="_RedModal" />

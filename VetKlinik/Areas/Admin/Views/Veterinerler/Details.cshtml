@@ -3,8 +3,6 @@
     ViewData["Title"] = Model.AdSoyad;
 }
 
-<partial name="_AdminMenu" />
-
 <div class="d-flex justify-content-between align-items-start mb-3">
     <div>
         <h1 class="h3 mb-1">@Model.Unvan @Model.AdSoyad</h1>
@@ -58,11 +56,11 @@
             </div>
             <div class="col-sm-3">
                 <label asp-for="YeniMusaitlik.BaslangicSaati" class="form-label small"></label>
-                <input asp-for="YeniMusaitlik.BaslangicSaati" class="form-control" />
+                <input asp-for="YeniMusaitlik.BaslangicSaati" type="time" asp-format="{0:HH:mm}" class="form-control" />
             </div>
             <div class="col-sm-3">
                 <label asp-for="YeniMusaitlik.BitisSaati" class="form-label small"></label>
-                <input asp-for="YeniMusaitlik.BitisSaati" class="form-control" />
+                <input asp-for="YeniMusaitlik.BitisSaati" type="time" asp-format="{0:HH:mm}" class="form-control" />
             </div>
             <div class="col-sm-2">
                 <button type="submit" class="btn btn-primary w-100">Ekle</button>
@@ -108,11 +106,11 @@
         <form asp-action="IzinEkle" asp-route-id="@Model.Id" method="post" class="row g-2 align-items-end">
             <div class="col-sm-4">
                 <label asp-for="YeniIzin.BaslangicTarihi" class="form-label small"></label>
-                <input asp-for="YeniIzin.BaslangicTarihi" class="form-control" />
+                <input asp-for="YeniIzin.BaslangicTarihi" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
             </div>
             <div class="col-sm-4">
                 <label asp-for="YeniIzin.BitisTarihi" class="form-label small"></label>
-                <input asp-for="YeniIzin.BitisTarihi" class="form-control" />
+                <input asp-for="YeniIzin.BitisTarihi" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
             </div>
             <div class="col-sm-4">
                 <label asp-for="YeniIzin.Aciklama" class="form-label small"></label>

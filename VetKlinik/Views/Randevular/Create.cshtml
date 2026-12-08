@@ -3,13 +3,21 @@
     ViewData["Title"] = "Randevu Al";
 }
 
-<h1 class="h3 mb-3">Randevu Al</h1>
+<header class="vk-bant">
+    <span class="vk-bant-ikon"><partial name="_Ikon" model="@("takvim")" /></span>
+    <div>
+        <h1>Randevu Al</h1>
+        <p>Dört adımda talebinizi oluşturun; hekim onayladığında randevunuz kesinleşir.</p>
+    </div>
+</header>
 
 <div class="row g-4">
     <div class="col-lg-7">
-        <form asp-action="Create" method="post">
+        <form asp-action="Create" method="post" class="kart vk-adimli">
             <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 mb-3"></div>
 
+            <fieldset class="vk-adim">
+            <legend>Kimin için?</legend>
             <div class="mb-3">
                 <label asp-for="EvcilHayvanId" class="form-label"></label>
                 <select asp-for="EvcilHayvanId" asp-items="Model.Hayvanlar" class="form-select">
@@ -18,6 +26,10 @@
                 <span asp-validation-for="EvcilHayvanId" class="text-danger small"></span>
             </div>
 
+            </fieldset>
+
+            <fieldset class="vk-adim">
+            <legend>Hizmet ve hekim</legend>
             <div class="mb-3">
                 <label asp-for="HizmetId" class="form-label"></label>
                 <select asp-for="HizmetId" class="form-select">
@@ -38,21 +50,29 @@
                 <span asp-validation-for="VeterinerId" class="text-danger small"></span>
             </div>
 
+            </fieldset>
+
+            <fieldset class="vk-adim">
+            <legend>Tarih ve saat</legend>
             <div class="row">
                 <div class="col-sm-6 mb-3">
                     <label asp-for="Tarih" class="form-label"></label>
-                    <input asp-for="Tarih" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    <input asp-for="Tarih" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
                     <span asp-validation-for="Tarih" class="text-danger small"></span>
                 </div>
                 <div class="col-sm-6 mb-3">
                     <label asp-for="Saat" class="form-label"></label>
-                    <input asp-for="Saat" class="form-control" />
+                    <input asp-for="Saat" type="time" asp-format="{0:HH:mm}" class="form-control" />
                     <span asp-validation-for="Saat" class="text-danger small"></span>
                 </div>
             </div>
 
             <div id="bosSaatKutusu" class="mb-3 small" data-url="@Url.Action("BosSaatler")"></div>
 
+            </fieldset>
+
+            <fieldset class="vk-adim">
+            <legend>Eklemek istedikleriniz</legend>
             <div class="mb-4">
                 <label asp-for="SahipNotu" class="form-label"></label>
                 <textarea asp-for="SahipNotu" class="form-control" rows="2"
@@ -60,15 +80,17 @@
                 <span asp-validation-for="SahipNotu" class="text-danger small"></span>
             </div>
 
+            </fieldset>
+
             <button type="submit" class="btn btn-primary">Randevu talebi gönder</button>
             <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
         </form>
     </div>
 
     <div class="col-lg-5">
-        <div class="card">
+        <div class="card vk-bilgi-notu">
             <div class="card-body small">
-                <h2 class="h6">Nasıl çalışır?</h2>
+                <h2 class="h6"><partial name="_Ikon" model="@("onay")" /> Nasıl çalışır?</h2>
                 <ul class="mb-0 ps-3">
                     <li>Randevu, hekimin çalışma saatleri içinde ve hizmetin süresi boyunca boş olmalıdır.</li>
                     <li>Talebiniz önce <strong>Onay bekliyor</strong> durumunda oluşur; hekim veya klinik onaylar.</li>

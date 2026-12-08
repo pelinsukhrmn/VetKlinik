@@ -3,8 +3,6 @@
     ViewData["Title"] = "Klinik Çalışma Saatleri";
 }
 
-<partial name="_AdminMenu" />
-
 <h1 class="h3 mb-1">Klinik Çalışma Saatleri</h1>
 <p class="text-muted mb-3">Randevular sadece klinik açıkken ve hekimin çalışma saatleri içinde alınabilir.</p>
 
@@ -28,8 +26,8 @@
                         @TurkceAdlar.Gun(Model.Satirlar[i].Gun)
                         <input type="hidden" asp-for="Satirlar[i].Gun" />
                     </td>
-                    <td><input asp-for="Satirlar[i].AcilisSaati" class="form-control" /></td>
-                    <td><input asp-for="Satirlar[i].KapanisSaati" class="form-control" /></td>
+                    <td><input asp-for="Satirlar[i].AcilisSaati" type="time" asp-format="{0:HH:mm}" class="form-control" /></td>
+                    <td><input asp-for="Satirlar[i].KapanisSaati" type="time" asp-format="{0:HH:mm}" class="form-control" /></td>
                     <td class="text-center">
                         <input asp-for="Satirlar[i].KapaliMi" class="form-check-input" />
                     </td>
